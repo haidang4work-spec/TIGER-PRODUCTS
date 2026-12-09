@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Danh Mục Sản Phẩm Tiger (T5.2026)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- PDF.js CDN for extracting real images from DS SP CO HINH.pdf -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            tiger: {
+              dark: '#0B5394',
+              primary: '#0EA5E9',
+              light: '#E0F2FE',
+              bg: '#F8FAFC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar & smooth transitions */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Lightbox animation */
+    @keyframes modalFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes modalScaleIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-fade-in {
+      animation: modalFadeIn 0.2s ease-out forwards;
+    }
+    .animate-scale-in {
+      animation: modalScaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Smooth zoom for lightbox image */
+    #lightboxImg {
+      transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+      transform-origin: center center;
+    }
+
+    /* Table sticky header */
+    .table-container {
+      max-height: calc(100vh - 280px);
+      min-height: 420px;
+    }
+    @media (max-width: 768px) {
+      .table-container {
+        max-height: none;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-800 antialiased">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header & Sticky Filter Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <!-- Row 1: Brand Title & Action Buttons -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0B5394] to-[#0EA5E9] flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
+              T
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-base sm:text-lg font-bold text-[#0B5394] leading-tight">
+                  Danh Mục Sản Phẩm Tiger (T5.2026)
+                </h1>
+                <span id="productCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-[#0B5394]">
+                  115 / 115 SP
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 hidden sm:block">
+                Bấm vào hình sản phẩm bất kỳ để phóng to chi tiết (Lightbox)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Import Buttons (PDF & Folder) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Hidden file inputs -->
+          <input type="file" id="pdfFileInput" accept="application/pdf" class="hidden" />
+          <input type="file" id="folderFileInput" webkitdirectory directory multiple accept="image/*" class="hidden" />
+
+          <button id="btnLoadPdf" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#0B5394] hover:bg-[#094277] text-white shadow-sm transition active:scale-95 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16" />
+            </svg>
+            <span>Nạp hình từ PDF</span>
+          </button>
+
+          <button id="btnLoadFolder" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-sm transition active:scale-95 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0 text-[#0EA5E9]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+            </svg>
+            <span>Nạp thư mục ảnh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Search, View Toggle, Price Toggle -->
+      <div class="mt-3 flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="Tìm theo tên sản phẩm, mã SP (vd: JNP-1000), màu sắc, danh mục..."
+            class="w-full pl-10 pr-9 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0EA5E9] focus:border-[#0EA5E9] text-sm transition" />
+          <button id="btnClearSearch" type="button" title="Xóa tìm kiếm"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Controls: Price Toggle & View Mode Toggle -->
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+          <!-- Price Mode -->
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-medium">
+            <button type="button" data-price="both" class="price-btn px-2.5 py-1.5 rounded-lg bg-white text-[#0B5394] shadow-sm font-semibold transition">Cả 2 giá</button>
+            <button type="button" data-price="vat" class="price-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Chỉ +VAT</button>
+            <button type="button" data-price="novat" class="price-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Chỉ -VAT</button>
+          </div>
+
+          <!-- View Mode -->
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-medium">
+            <button id="btnViewTable" type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white text-[#0B5394] shadow-sm font-semibold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M3 6h18M3 18h18" />
+              </svg>
+              <span>Dạng Bảng</span>
+            </button>
+            <button id="btnViewGrid" type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              </svg>
+              <span>Dạng Lưới</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Category Filter Pills -->
+      <div id="categoryPills" class="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
+    <!-- Helpful Guide Banner (dismissible, hidden automatically after PDF/Folder images loaded) -->
+    <div id="guideBanner" class="mb-4 rounded-xl bg-sky-50 border border-sky-200 px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm text-[#0B5394]">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-5 h-5 text-[#0EA5E9] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>
+          Bấm <strong>"Nạp hình từ PDF"</strong> và chọn file <code class="px-1.5 py-0.5 rounded bg-white border border-sky-200 font-semibold">DS SP CO HINH.pdf</code> để hiển thị <strong>100% ảnh sản phẩm thật</strong>. Hiện đang hiển thị ảnh minh họa vector.
+        </span>
+      </div>
+      <button id="btnCloseBanner" type="button" title="Ẩn thông báo" class="p-1 rounded-lg hover:bg-sky-100 text-sky-700 shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Loading Progress Bar (for PDF Extraction) -->
+    <div id="pdfProgressBox" class="hidden mb-4 rounded-xl bg-white border border-slate-200 p-4 shadow-sm">
+      <div class="flex items-center justify-between text-sm font-semibold text-[#0B5394] mb-2">
+        <span id="pdfProgressText">Đang trích xuất ảnh từ PDF...</span>
+        <span id="pdfProgressPct">0%</span>
+      </div>
+      <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+        <div id="pdfProgressBar" class="bg-gradient-to-r from-[#0B5394] to-[#0EA5E9] h-2.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden py-16 text-center bg-white rounded-2xl border border-slate-200 shadow-sm">
+      <div class="w-14 h-14 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-slate-700">Không tìm thấy sản phẩm phù hợp</h3>
+      <p class="text-sm text-slate-500 mt-1">Thử thay đổi từ khóa tìm kiếm hoặc chọn nhóm sản phẩm khác.</p>
+      <button id="btnResetFilters" type="button" class="mt-4 px-4 py-2 rounded-xl bg-[#0B5394] text-white text-sm font-medium hover:bg-[#094277] transition">
+        Xem tất cả 115 sản phẩm
+      </button>
+    </div>
+
+    <!-- TABLE VIEW (Default) -->
+    <div id="tableViewWrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto table-container">
+        <table class="w-full text-left border-collapse min-w-[780px]">
+          <thead class="sticky top-0 z-10 bg-[#0B5394] text-white text-xs uppercase tracking-wider">
+            <tr>
+              <th class="py-3 px-3 text-center w-12 font-semibold">No.</th>
+              <th class="py-3 px-3 w-44 font-semibold">Danh mục</th>
+              <th class="py-3 px-3 font-semibold">Tên diễn giải</th>
+              <th class="py-3 px-3 w-32 font-semibold">Mã SP</th>
+              <th class="py-3 px-2 text-center w-16 font-semibold">Màu</th>
+              <th id="thNoVat" class="py-3 px-3 text-right w-32 font-semibold">Giá -VAT</th>
+              <th id="thVat" class="py-3 px-3 text-right w-32 font-semibold">Giá +VAT 8%</th>
+              <th class="py-3 px-3 text-center w-28 font-semibold">Hình SP</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Rows rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- GRID VIEW (Catalog Cards) -->
+    <div id="gridViewWrapper" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <!-- Cards rendered by JS -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto py-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+    Bảng giá tham khảo Tiger Marketing Việt Nam (Áp dụng T5.2026) • Đơn vị: VNĐ
+  </footer>
+
+  <!-- LIGHTBOX POPUP MODAL -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <!-- Blurred Dark Backdrop -->
+    <div id="lightboxBackdrop" class="fixed inset-0 bg-slate-900/80 backdrop-blur-[6px] animate-fade-in"></div>
+
+    <!-- Prev Button (Desktop outside / Mobile floating) -->
+    <button id="lbPrev" type="button" title="Sản phẩm trước (←)"
+      class="fixed left-2 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/15 hover:bg-white/30 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition active:scale-90 cursor-pointer">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+    </button>
+
+    <!-- Next Button -->
+    <button id="lbNext" type="button" title="Sản phẩm kế tiếp (→)"
+      class="fixed right-2 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/15 hover:bg-white/30 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition active:scale-90 cursor-pointer">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+
+    <!-- Modal Content Card -->
+    <div class="relative z-10 w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row animate-scale-in">
+      <!-- Close Button -->
+      <button id="lbClose" type="button" title="Đóng (Esc)"
+        class="absolute top-3 right-3 z-30 w-9 h-9 rounded-full bg-slate-100/90 hover:bg-slate-200 text-slate-700 flex items-center justify-center shadow-sm transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Left: Image Stage with Zoom Controls -->
+      <div class="relative flex-1 bg-gradient-to-b from-slate-50 to-slate-100 flex flex-col items-center justify-center min-h-[280px] sm:min-h-[380px] md:min-h-[480px] overflow-hidden select-none">
+        <!-- Counter Badge -->
+        <div id="lbCounter" class="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-lg bg-slate-900/70 text-white text-xs font-medium backdrop-blur-sm">
+          1 / 115
+        </div>
+
+        <!-- Zoomable Image Container -->
+        <div id="lbImgWrapper" class="w-full h-full flex items-center justify-center p-6 overflow-auto cursor-zoom-in">
+          <img id="lightboxImg" src="" alt="Hình sản phẩm" class="max-h-[42vh] md:max-h-[70vh] max-w-full object-contain drop-shadow-md rounded-lg" />
+        </div>
+
+        <!-- Zoom Controls Bar -->
+        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-white/95 backdrop-blur-md px-2 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-semibold text-slate-700">
+          <button id="lbZoomOut" type="button" title="Thu nhỏ" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-base transition cursor-pointer">−</button>
+          <button id="lbZoomReset" type="button" title="Vừa khung (100%)" class="px-2.5 h-7 rounded-lg hover:bg-slate-100 transition cursor-pointer min-w-[54px]">100%</button>
+          <button id="lbZoomIn" type="button" title="Phóng to" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-base transition cursor-pointer">+</button>
+        </div>
+      </div>
+
+      <!-- Right: Product Details -->
+      <div class="w-full md:w-80 lg:w-96 bg-white p-5 sm:p-6 flex flex-col justify-between border-t md:border-t-0 md:border-l border-slate-200 overflow-y-auto max-h-[42vh] md:max-h-[92vh]">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap mb-2 pr-8">
+            <span id="lbGroup" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-[#0B5394]"></span>
+            <span id="lbNo" class="text-xs font-medium text-slate-400"></span>
+          </div>
+
+          <h2 id="lbTitle" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug"></h2>
+          <p id="lbCategory" class="text-xs text-slate-500 mt-1"></p>
+
+          <!-- SKU & Color -->
+          <div class="mt-4 grid grid-cols-2 gap-2.5">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Mã sản phẩm</div>
+              <div id="lbSku" class="text-sm font-bold text-slate-800 mt-0.5 font-mono"></div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Màu sắc</div>
+              <div id="lbColor" class="text-sm font-bold text-slate-800 mt-0.5"></div>
+            </div>
+          </div>
+
+          <!-- Prices -->
+          <div class="mt-4 space-y-2.5">
+            <div id="lbPriceVatBox" class="rounded-xl bg-gradient-to-r from-[#0B5394] to-[#0EA5E9] p-3.5 text-white shadow-sm">
+              <div class="text-xs text-sky-100 font-medium">Giá bán lẻ (+VAT 8%)</div>
+              <div id="lbPriceVat" class="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5"></div>
+            </div>
+            <div id="lbPriceNoVatBox" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between">
+              <span class="text-xs text-slate-500 font-medium">Giá chưa VAT (-VAT)</span>
+              <span id="lbPriceNoVat" class="text-sm font-bold text-slate-700"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keyboard Hint -->
+        <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+          <span>Bấm vào ảnh để phóng to/thu nhỏ</span>
+          <span class="hidden sm:inline">Phím ← → để lướt • Esc đóng</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // 1. FULL PRODUCT DATASET (115 PRODUCTS - EXACT MATCH)
+    // =========================================================================
+    const RAW_DATA = `
+1 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNP-1000 FK | JNP-1000 | FK | 2,990,909 | 3,230,182
+2 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNP-1000 FL | JNP-1000 | FL | 2,990,909 | 3,230,182
+3 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNP-1800 FK | JNP-1800 | FK | 3,445,455 | 3,721,091
+4 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNP-1800 FL | JNP-1800 | FL | 3,445,455 | 3,721,091
+5 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNP-1800 TN | JNP-1800 | TN | 3,445,455 | 3,721,091
+6 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNP-1803 FF | JNP-1803 | FF | 3,627,273 | 3,917,455
+7 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNP-1803 NA | JNP-1803 | NA | 3,627,273 | 3,917,455
+8 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNV-A10V/18V K | JNV-A10V/18V | K | |
+9 | Nồi cơm điện | Nồi cơm điện | Nồi cơm điện Tiger JNV-A10V/18V W | JNV-A10V/18V | W | |
+10 | Nồi cơm điện | Nồi cơm điện tử | Nồi cơm điện Tiger JBV-S10W C | JBV-S10W | C | 3,627,273 | 3,917,455
+11 | Nồi cơm điện | Nồi cơm điện tử | Nồi cơm điện Tiger JBV-S18W C | JBV-S18W | C | 3,900,000 | 4,212,000
+12 | Nồi cơm điện | Nồi cơm điện tử | Nồi cơm điện Tiger JAX-S10W C | JAX-S10W | C | 4,990,909 | 5,390,182
+13 | Nồi cơm điện | Nồi cơm điện tử | Nồi cơm điện Tiger JAX-S18W C | JAX-S18W | C | 5,445,455 | 5,881,091
+14 | Nồi cơm điện | Nồi cơm cao tần | Nồi cơm điện Tiger JPF-A55W K | JPF-A55W | K | 9,909,091 | 10,701,818
+15 | Nồi cơm điện | Nồi cơm cao tần | Nồi cơm điện Tiger JPF-A55W W | JPF-A55W | W | 9,909,091 | 10,701,818
+16 | Nồi cơm điện | Nồi cơm cao tần | Nồi cơm điện Tiger JKT-F10W SK | JKT-F10W | SK | 9,000,000 | 9,720,000
+17 | Nồi cơm điện | Nồi cơm cao tần | Nồi cơm điện Tiger JKT-F18W SK | JKT-F18W | SK | 9,909,091 | 10,701,818
+18 | Nồi cơm điện | Nồi cơm cao tần | Nồi cơm điện Tiger JPW-G10W HD | JPW-G10W | HD | 9,172,727 | 9,906,545
+19 | Nồi cơm điện | Nồi cơm cao tần | Nồi cơm điện Tiger JPW-G18W HD | JPW-G18W | HD | 10,172,727 | 10,986,545
+20 | Nồi cơm điện | Nồi cơm cao tần | Nồi cơm điện Tiger JPW-H10V KV | JPW-H10V | KV | 9,081,818 | 9,808,364
+21 | Nồi cơm điện | Nồi cơm cao tần | Nồi cơm điện Tiger JPW-H18V KV | JPW-H18V | KV | 10,081,818 | 10,888,364
+22 | Nồi cơm điện | Nồi cơm cao tần áp suất | Nồi cơm điện Tiger JPV-H10W KV | JPV-H10W | KV | 13,101,852 | 14,150,000
+23 | Nồi cơm điện | Nồi cơm cao tần áp suất | Nồi cơm điện Tiger JPV-H18W KV | JPV-H18W | KV | 13,879,630 | 14,990,000
+24 | Nồi cơm điện | Nồi cơm cao tần áp suất | Nồi cơm điện Tiger JPM-H18V K | JPM-H18V | K | 13,627,273 | 14,717,455
+25 | Nồi cơm điện | Nồi cơm cao tần áp suất | Nồi cơm điện Tiger JPD-A06W WE | JPD-A06W | WE | 14,537,037 | 15,700,000
+26 | Nồi cơm điện | Nồi cơm cao tần áp suất | Nồi cơm điện Tiger JPC-W10W KM | JPC-W10W | KM | 16,354,630 | 17,663,000
+27 | Nồi cơm điện | Nồi cơm cao tần áp suất | Nồi cơm điện Tiger JPC-W18W KM | JPC-W18W | KM | 17,263,636 | 18,644,727
+28 | Nồi cơm điện | Nồi cơm dùng trong thương mại | Nồi cơm dùng trong thương mại JNO-B36W XS | JNO-B36W | XS | 10,900,000 | 11,772,000
+29 | Nồi nấu đa năng | Nồi nấu đa năng áp suất | Nồi áp suất đa năng COK-B40W | COK-B40W | | 8,000,000 | 8,640,000
+30 | Máy xay | Máy xay | Máy xay sinh tố SLB-A10W KO | SLB-A10W | KO | 10,000,000 | 10,800,000
+31 | Bình thủy điện | Bình Thủy Điện | Bình thủy điện Tiger PDU-A40W K | PDU-A40W | K | 4,990,909 | 5,390,182
+32 | Bình thủy điện | Bình Thủy Điện | Bình thủy điện Tiger PDU-A50W K | PDU-A50W | K | 5,172,727 | 5,586,545
+33 | Bình thủy điện | Bình Thủy Điện | Bình thủy điện Tiger PDR-C30W W | PDR-C30W | W | 3,600,000 | 3,888,000
+34 | Bình thủy điện | Bình Thủy Điện | Bình thủy điện Tiger PDR-C40W W | PDR-C40W | W | 3,800,000 | 4,104,000
+35 | Bình thủy điện | Bình Thủy Điện | Bình thủy điện Tiger PIM-J30W K | PIM-J30W | K | 6,000,000 | 6,480,000
+36 | Bình thủy điện | Bình Thủy Điện | Bình thủy điện Tiger PIM-J30W W | PIM-J30W | W | 6,000,000 | 6,480,000
+37 | Bình giữ nhiệt | Bình giữ nhiệt MCS-A | Bình giữ nhiệt Tiger MCS-A501 AS | MCS-A501 | AS | 693,519 | 749,000
+38 | Bình giữ nhiệt | Bình giữ nhiệt MCS-A | Bình giữ nhiệt Tiger MCS-A501 WS | MCS-A501 | WS | 693,519 | 749,000
+39 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G040 AN | MCZ-G040 | AN | 582,407 | 629,000
+40 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G040 GS | MCZ-G040 | GS | 582,407 | 629,000
+41 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G040 VZ | MCZ-G040 | VZ | 582,407 | 629,000
+42 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G060 WZ | MCZ-G060 | WZ | 600,926 | 649,000
+43 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G060 VZ | MCZ-G060 | VZ | 600,926 | 649,000
+44 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G060 KC | MCZ-G060 | KC | 600,926 | 649,000
+45 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G080 AG | MCZ-G080 | AG | 647,222 | 699,000
+46 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G080 TE | MCZ-G080 | TE | 647,222 | 699,000
+47 | Bình giữ nhiệt | Bình giữ nhiệt MCZ-G | Bình giữ nhiệt Tiger MCZ-G080 KC | MCZ-G080 | KC | 647,222 | 699,000
+48 | Bình giữ nhiệt | Bình giữ nhiệt MCT-A | Bình giữ nhiệt Tiger MCT-A351 CT | MCT-A351 | CT | 600,926 | 649,000
+49 | Bình giữ nhiệt | Bình giữ nhiệt MCT-A | Bình giữ nhiệt Tiger MCT-A351 WT | MCT-A351 | WT | 600,926 | 649,000
+50 | Bình giữ nhiệt | Bình giữ nhiệt MCT-A | Bình giữ nhiệt Tiger MCT-A501 AT | MCT-A501 | AT | 628,704 | 679,000
+51 | Bình giữ nhiệt | Bình giữ nhiệt MCT-A | Bình giữ nhiệt Tiger MCT-A501 HT | MCT-A501 | HT | 628,704 | 679,000
+52 | Bình giữ nhiệt | Bình giữ nhiệt MCT-A | Bình giữ nhiệt Tiger MCT-A601 GT | MCT-A601 | GT | 647,222 | 699,000
+53 | Bình giữ nhiệt | Bình giữ nhiệt MCT-A | Bình giữ nhiệt Tiger MCT-A601 WU | MCT-A601 | WU | 647,222 | 699,000
+54 | Bình giữ nhiệt | Bình giữ nhiệt MED-A | Bình giữ nhiệt Tiger MED-A050 WD | MED-A050 | WD | 647,222 | 699,000
+55 | Bình giữ nhiệt | Bình giữ nhiệt MED-A | Bình giữ nhiệt Tiger MED-A050 GD | MED-A050 | GD | 647,222 | 699,000
+56 | Bình giữ nhiệt | Bình giữ nhiệt MED-A | Bình giữ nhiệt Tiger MED-A050 VD | MED-A050 | VD | 647,222 | 699,000
+57 | Bình giữ nhiệt | Bình giữ nhiệt MED-A | Bình giữ nhiệt Tiger MED-A080 WD | MED-A080 | WD | 693,519 | 749,000
+58 | Bình giữ nhiệt | Bình giữ nhiệt MED-A | Bình giữ nhiệt Tiger MED-A080 GD | MED-A080 | GD | 693,519 | 749,000
+59 | Bình giữ nhiệt | Bình giữ nhiệt MED-A | Bình giữ nhiệt Tiger MED-A080 VD | MED-A080 | VD | 693,519 | 749,000
+60 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W035 AR | MKR-W035 | AR | 536,111 | 579,000
+61 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W035 PR | MKR-W035 | PR | 536,111 | 579,000
+62 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W035 WR | MKR-W035 | WR | 536,111 | 579,000
+63 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W050 AR | MKR-W050 | AR | 554,630 | 599,000
+64 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W050 CR | MKR-W050 | CR | 554,630 | 599,000
+65 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W050 GR | MKR-W050 | GR | 554,630 | 599,000
+66 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W050 KR | MKR-W050 | KR | 554,630 | 599,000
+67 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W050 PR | MKR-W050 | PR | 554,630 | 599,000
+68 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W050 WR | MKR-W050 | WR | 554,630 | 599,000
+69 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W060 CR | MKR-W060 | CR | 582,407 | 629,000
+70 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W060 GR | MKR-W060 | GR | 582,407 | 629,000
+71 | Bình giữ nhiệt | Bình giữ nhiệt MKR-W | Bình giữ nhiệt Tiger MKR-W060 KR | MKR-W060 | KR | 582,407 | 629,000
+72 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H100 WH | MTA-H100 | WH | 953,704 | 1,030,000
+73 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H100 HH | MTA-H100 | HH | 953,704 | 1,030,000
+74 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H100 PH | MTA-H100 | PH | 953,704 | 1,030,000
+75 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H120 WH | MTA-H120 | WH | 990,741 | 1,070,000
+76 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H120 HH | MTA-H120 | HH | 990,741 | 1,070,000
+77 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H120 PH | MTA-H120 | PH | 990,741 | 1,070,000
+78 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H150 WH | MTA-H150 | WH | 1,027,778 | 1,110,000
+79 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H150 HH | MTA-H150 | HH | 1,027,778 | 1,110,000
+80 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-H150 PH | MTA-H150 | PH | 1,027,778 | 1,110,000
+81 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-J050 AH | MTA-J050 | AH | 777,778 | 840,000
+82 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-J050 KZ | MTA-J050 | KZ | 777,778 | 840,000
+83 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-J050 PI | MTA-J050 | PI | 777,778 | 840,000
+84 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-J050 WH | MTA-J050 | WH | 777,778 | 840,000
+85 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-J080 AH | MTA-J080 | AH | 865,741 | 935,000
+86 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-J080 KZ | MTA-J080 | KZ | 865,741 | 935,000
+87 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-J080 PI | MTA-J080 | PI | 865,741 | 935,000
+88 | Bình giữ nhiệt | Bình giữ nhiệt MTA | Bình giữ nhiệt Tiger MTA-J080 WH | MTA-J080 | WH | 865,741 | 935,000
+89 | Hộp đựng cơm | Hộp đựng cơm | Hộp đựng cơm Tiger LWU-B200 SE | LWU-B200 | SE | 1,227,273 | 1,325,455
+90 | Hộp đựng cơm | Hộp đựng cơm | Hộp đựng cơm Tiger LWU-F200 SE | LWU-F200 | SE | 1,627,273 | 1,757,455
+91 | Hộp đựng cơm | Hộp đựng cơm | Hộp đựng cơm Tiger LXB-A100 XC | LXB-A100 | XC | 1,731,481 | 1,870,000
+92 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MCJ-K050 GZ | MCJ-K050 | GZ | 1,018,519 | 1,100,000
+93 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MCJ-K050 YE | MCJ-K050 | YE | 1,018,519 | 1,100,000
+94 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MCJ-K075 HC | MCJ-K075 | HC | 1,101,852 | 1,190,000
+95 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MCJ-K075 WZ | MCJ-K075 | WZ | 1,101,852 | 1,190,000
+96 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MKL-W040 AL | MKL-W040 | AL | 1,000,000 | 1,080,000
+97 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MKL-W040 TL | MKL-W040 | TL | 1,000,000 | 1,080,000
+98 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MKL-W040 WK | MKL-W040 | WK | 1,000,000 | 1,080,000
+99 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MKL-W050 AL | MKL-W050 | AL | 1,150,000 | 1,242,000
+100 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MKL-W050 TL | MKL-W050 | TL | 1,150,000 | 1,242,000
+101 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MKL-W075 AL | MKL-W075 | AL | 1,200,000 | 1,296,000
+102 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MKL-W075 TL | MKL-W075 | TL | 1,200,000 | 1,296,000
+103 | Hộp giữ nhiệt | Hộp giữ nhiệt | Hộp giữ nhiệt Tiger MKL-W075 WK | MKL-W075 | WK | 1,200,000 | 1,296,000
+104 | Hộp giữ nhiệt | Nồi ủ dùng trong thương mại | Nồi ủ Tiger JFM-390P XS | JFM-390P | XS | 7,000,000 | 7,560,000
+105 | Hộp giữ nhiệt | Nồi ủ dùng trong thương mại | Nồi ủ Tiger JFM-570P XS | JFM-570P | XS | 7,400,000 | 7,992,000
+106 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa MAA-A302 XS | MAA-A302 | XS | 2,272,727 | 2,454,545
+107 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa MAA-A402 XS | MAA-A402 | XS | 2,363,636 | 2,552,727
+108 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa MAA-A222 XS | MAA-A222 | XS | 2,100,000 | 2,268,000
+109 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa PWO-A120 AC | PWO-A120 | AC | 1,500,000 | 1,620,000
+110 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa PWO-A120 WW | PWO-A120 | WW | 1,500,000 | 1,620,000
+111 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa PWO-A160 AC | PWO-A160 | AC | 1,600,000 | 1,728,000
+112 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa PWO-A160 HD | PWO-A160 | HD | 1,600,000 | 1,728,000
+113 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa PWO-A160 WW | PWO-A160 | WW | 1,600,000 | 1,728,000
+114 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa PWO-A200 HD | PWO-A200 | HD | 1,750,000 | 1,890,000
+115 | Phích giữ nhiệt | Bình thủy chứa | Bình thủy chứa PWO-A200 WW | PWO-A200 | WW | 1,750,000 | 1,890,000
+    `.trim();
+
+    const PRODUCTS = RAW_DATA.split('\n').map(line => {
+      const parts = line.split('|').map(s => s.trim());
+      return {
+        no: parseInt(parts[0], 10),
+        group: parts[1],
+        category: parts[2],
+        name: parts[3],
+        sku: parts[4],
+        color: parts[5] || '',
+        priceNoVat: parts[6] || '',
+        priceVat: parts[7] || '',
+        realImage: null // Populated when user loads PDF or Image Folder
+      };
+    });
+
+    const GROUPS = [
+      'Tất cả',
+      'Nồi cơm điện',
+      'Nồi nấu đa năng',
+      'Máy xay',
+      'Bình thủy điện',
+      'Bình giữ nhiệt',
+      'Hộp đựng cơm',
+      'Hộp giữ nhiệt',
+      'Phích giữ nhiệt'
+    ];
+
+    // =========================================================================
+    // 2. SVG PLACEHOLDER GENERATOR (Crisp vector art per product type)
+    // =========================================================================
+    const svgCache = new Map();
+
+    function getAccentByGroup(group) {
+      const map = {
+        'Nồi cơm điện': { bg: '#EFF6FF', stroke: '#0B5394', fill: '#BFDBFE' },
+        'Nồi nấu đa năng': { bg: '#EEF2FF', stroke: '#3730A3', fill: '#C7D2FE' },
+        'Máy xay': { bg: '#ECFEFF', stroke: '#0E7490', fill: '#A5F3FC' },
+        'Bình thủy điện': { bg: '#F0F9FF', stroke: '#0369A1', fill: '#BAE6FD' },
+        'Bình giữ nhiệt': { bg: '#F0FDFA', stroke: '#0F766E', fill: '#99F6E4' },
+        'Hộp đựng cơm': { bg: '#FFF7ED', stroke: '#C2410C', fill: '#FED7AA' },
+        'Hộp giữ nhiệt': { bg: '#FEFCE8', stroke: '#A16207', fill: '#FEF08A' },
+        'Phích giữ nhiệt': { bg: '#F5F3FF', stroke: '#6D28D9', fill: '#DDD6FE' },
+      };
+      return map[group] || { bg: '#F1F5F9', stroke: '#0B5394', fill: '#CBD5E1' };
+    }
+
+    function getProductSvgDataUrl(product) {
+      if (svgCache.has(product.no)) return svgCache.get(product.no);
+      const theme = getAccentByGroup(product.group);
+      let iconPaths = '';
+
+      if (product.group === 'Nồi cơm điện' || product.group === 'Nồi nấu đa năng') {
+        iconPaths = `
+          <rect x="65" y="70" width="170" height="120" rx="28" fill="${theme.fill}" stroke="${theme.stroke}" stroke-width="5"/>
+          <path d="M85 70 C85 45, 215 45, 215 70" fill="none" stroke="${theme.stroke}" stroke-width="5"/>
+          <rect x="115" y="105" width="70" height="32" rx="8" fill="#ffffff" stroke="${theme.stroke}" stroke-width="3.5"/>
+          <circle cx="150" cy="121" r="6" fill="${theme.stroke}"/>
+          <path d="M52 105 H65 M235 105 H248" stroke="${theme.stroke}" stroke-width="6" stroke-linecap="round"/>
+        `;
+      } else if (product.group === 'Máy xay') {
+        iconPaths = `
+          <path d="M105 55 L195 55 L182 145 L118 145 Z" fill="${theme.fill}" stroke="${theme.stroke}" stroke-width="5" stroke-linejoin="round"/>
+          <rect x="108" y="145" width="84" height="50" rx="12" fill="#ffffff" stroke="${theme.stroke}" stroke-width="5"/>
+          <circle cx="150" cy="170" r="10" fill="${theme.stroke}"/>
+          <path d="M125 45 H175" stroke="${theme.stroke}" stroke-width="6" stroke-linecap="round"/>
+        `;
+      } else if (product.group === 'Bình thủy điện' || product.group === 'Phích giữ nhiệt') {
+        iconPaths = `
+          <rect x="98" y="58" width="104" height="142" rx="18" fill="${theme.fill}" stroke="${theme.stroke}" stroke-width="5"/>
+          <rect x="115" y="42" width="70" height="16" rx="6" fill="${theme.stroke}"/>
+          <rect x="138" y="88" width="24" height="72" rx="6" fill="#ffffff" stroke="${theme.stroke}" stroke-width="3"/>
+          <path d="M98 85 C75 85, 75 135, 98 135" fill="none" stroke="${theme.stroke}" stroke-width="5"/>
+        `;
+      } else if (product.group === 'Bình giữ nhiệt') {
+        iconPaths = `
+          <rect x="116" y="56" width="68" height="144" rx="20" fill="${theme.fill}" stroke="${theme.stroke}" stroke-width="5"/>
+          <rect x="124" y="38" width="52" height="22" rx="8" fill="${theme.stroke}"/>
+          <line x1="116" y1="84" x2="184" y2="84" stroke="${theme.stroke}" stroke-width="3.5"/>
+          <circle cx="150" cy="135" r="14" fill="#ffffff" stroke="${theme.stroke}" stroke-width="3"/>
+        `;
+      } else {
+        // Hộp đựng cơm / Hộp giữ nhiệt
+        iconPaths = `
+          <rect x="92" y="75" width="116" height="118" rx="22" fill="${theme.fill}" stroke="${theme.stroke}" stroke-width="5"/>
+          <rect x="102" y="55" width="96" height="22" rx="10" fill="${theme.stroke}"/>
+          <line x1="92" y1="118" x2="208" y2="118" stroke="${theme.stroke}" stroke-width="3.5"/>
+          <line x1="92" y1="154" x2="208" y2="154" stroke="${theme.stroke}" stroke-width="3.5"/>
+        `;
+      }
+
+      const labelText = product.color ? `${product.sku} • ${product.color}` : product.sku;
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="300" height="260" viewBox="0 0 300 260">
+          <rect width="300" height="260" rx="20" fill="${theme.bg}"/>
+          ${iconPaths}
+          <text x="150" y="232" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" font-weight="700" fill="${theme.stroke}">${labelText}</text>
+        </svg>
+      `.trim();
+
+      const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      svgCache.set(product.no, dataUrl);
+      return dataUrl;
+    }
+
+    function getProductImageSrc(product) {
+      return product.realImage || getProductSvgDataUrl(product);
+    }
+
+    // =========================================================================
+    // 3. STATE & DOM REFERENCES
+    // =========================================================================
+    let state = {
+      search: '',
+      group: 'Tất cả',
+      viewMode: 'table', // 'table' | 'grid'
+      priceMode: 'both', // 'both' | 'vat' | 'novat'
+      filtered: [...PRODUCTS],
+      lightboxIndex: -1,
+      zoom: 1
+    };
+
+    const el = {
+      productCountBadge: document.getElementById('productCountBadge'),
+      searchInput: document.getElementById('searchInput'),
+      btnClearSearch: document.getElementById('btnClearSearch'),
+      categoryPills: document.getElementById('categoryPills'),
+      btnViewTable: document.getElementById('btnViewTable'),
+      btnViewGrid: document.getElementById('btnViewGrid'),
+      tableViewWrapper: document.getElementById('tableViewWrapper'),
+      gridViewWrapper: document.getElementById('gridViewWrapper'),
+      tableBody: document.getElementById('tableBody'),
+      thNoVat: document.getElementById('thNoVat'),
+      thVat: document.getElementById('thVat'),
+      emptyState: document.getElementById('emptyState'),
+      btnResetFilters: document.getElementById('btnResetFilters'),
+      guideBanner: document.getElementById('guideBanner'),
+      btnCloseBanner: document.getElementById('btnCloseBanner'),
+      pdfProgressBox: document.getElementById('pdfProgressBox'),
+      pdfProgressText: document.getElementById('pdfProgressText'),
+      pdfProgressPct: document.getElementById('pdfProgressPct'),
+      pdfProgressBar: document.getElementById('pdfProgressBar'),
+      btnLoadPdf: document.getElementById('btnLoadPdf'),
+      pdfFileInput: document.getElementById('pdfFileInput'),
+      btnLoadFolder: document.getElementById('btnLoadFolder'),
+      folderFileInput: document.getElementById('folderFileInput'),
+      // Lightbox
+      lightboxModal: document.getElementById('lightboxModal'),
+      lightboxBackdrop: document.getElementById('lightboxBackdrop'),
+      lightboxImg: document.getElementById('lightboxImg'),
+      lbImgWrapper: document.getElementById('lbImgWrapper'),
+      lbClose: document.getElementById('lbClose'),
+      lbPrev: document.getElementById('lbPrev'),
+      lbNext: document.getElementById('lbNext'),
+      lbZoomIn: document.getElementById('lbZoomIn'),
+      lbZoomOut: document.getElementById('lbZoomOut'),
+      lbZoomReset: document.getElementById('lbZoomReset'),
+      lbCounter: document.getElementById('lbCounter'),
+      lbGroup: document.getElementById('lbGroup'),
+      lbNo: document.getElementById('lbNo'),
+      lbTitle: document.getElementById('lbTitle'),
+      lbCategory: document.getElementById('lbCategory'),
+      lbSku: document.getElementById('lbSku'),
+      lbColor: document.getElementById('lbColor'),
+      lbPriceVat: document.getElementById('lbPriceVat'),
+      lbPriceNoVat: document.getElementById('lbPriceNoVat'),
+      lbPriceVatBox: document.getElementById('lbPriceVatBox'),
+      lbPriceNoVatBox: document.getElementById('lbPriceNoVatBox'),
+      toastContainer: document.getElementById('toastContainer'),
+    };
+
+    // =========================================================================
+    // 4. TOAST NOTIFICATION (No alert() used)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-[#0B5394] text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      el.toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 5. FILTERING & RENDERING
+    // =========================================================================
+    function renderCategoryPills() {
+      el.categoryPills.innerHTML = GROUPS.map(grp => {
+        const isActive = state.group === grp;
+        const count = grp === 'Tất cả' ? PRODUCTS.length : PRODUCTS.filter(p => p.group === grp).length;
+        return `
+          <button type="button" data-group="${grp}"
+            class="cat-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${
+              isActive
+                ? 'bg-[#0B5394] text-white border-[#0B5394] shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-[#0EA5E9] hover:text-[#0B5394]'
+            }">
+            ${grp} <span class="opacity-75 font-normal">(${count})</span>
+          </button>
+        `;
+      }).join('');
+
+      el.categoryPills.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.group = btn.dataset.group;
+          applyFilters();
+        });
+      });
+    }
+
+    function applyFilters() {
+      const q = state.search.trim().toLowerCase();
+      state.filtered = PRODUCTS.filter(p => {
+        const matchGroup = state.group === 'Tất cả' || p.group === state.group;
+        if (!matchGroup) return false;
+        if (!q) return true;
+        return (
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          p.color.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.group.toLowerCase().includes(q) ||
+          String(p.no) === q
+        );
+      });
+
+      el.productCountBadge.textContent = `${state.filtered.length} / ${PRODUCTS.length} SP`;
+      el.btnClearSearch.classList.toggle('hidden', !state.search);
+
+      renderCategoryPills();
+      renderProducts();
+    }
+
+    function formatPriceCell(val) {
+      return val ? `${val} ₫` : '<span class="text-slate-400 italic text-xs">Liên hệ</span>';
+    }
+
+    function renderProducts() {
+      const showNoVat = state.priceMode === 'both' || state.priceMode === 'novat';
+      const showVat = state.priceMode === 'both' || state.priceMode === 'vat';
+
+      el.thNoVat.classList.toggle('hidden', !showNoVat);
+      el.thVat.classList.toggle('hidden', !showVat);
+
+      if (state.filtered.length === 0) {
+        el.emptyState.classList.remove('hidden');
+        el.tableViewWrapper.classList.add('hidden');
+        el.gridViewWrapper.classList.add('hidden');
+        return;
+      }
+
+      el.emptyState.classList.add('hidden');
+
+      if (state.viewMode === 'table') {
+        el.tableViewWrapper.classList.remove('hidden');
+        el.gridViewWrapper.classList.add('hidden');
+
+        el.tableBody.innerHTML = state.filtered.map((p, idx) => {
+          const imgSrc = getProductImageSrc(p);
+          return `
+            <tr class="hover:bg-sky-50/60 transition-colors group">
+              <td class="py-2.5 px-3 text-center font-medium text-slate-400 text-xs">${p.no}</td>
+              <td class="py-2.5 px-3">
+                <div class="text-xs font-semibold text-[#0B5394]">${p.category}</div>
+                <div class="text-[11px] text-slate-400">${p.group}</div>
+              </td>
+              <td class="py-2.5 px-3 font-medium text-slate-800">${p.name}</td>
+              <td class="py-2.5 px-3">
+                <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-xs font-semibold">${p.sku}</span>
+              </td>
+              <td class="py-2.5 px-2 text-center">
+                ${p.color ? `<span class="inline-block px-2 py-0.5 rounded-md bg-sky-50 text-[#0B5394] text-xs font-semibold">${p.color}</span>` : '<span class="text-slate-300">—</span>'}
+              </td>
+              <td class="py-2.5 px-3 text-right font-medium text-slate-600 whitespace-nowrap ${showNoVat ? '' : 'hidden'}">${formatPriceCell(p.priceNoVat)}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-[#0B5394] whitespace-nowrap ${showVat ? '' : 'hidden'}">${formatPriceCell(p.priceVat)}</td>
+              <td class="py-2 px-3 text-center">
+                <button type="button" onclick="openLightbox(${idx})" title="Bấm để phóng to hình ${p.sku}"
+                  class="relative inline-flex items-center justify-center w-16 h-14 rounded-xl bg-white border border-slate-200 hover:border-[#0EA5E9] hover:shadow-md p-1 transition overflow-hidden cursor-zoom-in group/img">
+                  <img src="${imgSrc}" alt="${p.name}" loading="lazy" class="max-w-full max-h-full object-contain transition-transform duration-200 group-hover/img:scale-110" />
+                  <span class="absolute inset-0 bg-[#0B5394]/0 group-hover/img:bg-[#0B5394]/10 transition"></span>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        el.tableViewWrapper.classList.add('hidden');
+        el.gridViewWrapper.classList.remove('hidden');
+
+        el.gridViewWrapper.innerHTML = state.filtered.map((p, idx) => {
+          const imgSrc = getProductImageSrc(p);
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 hover:border-[#0EA5E9] shadow-sm hover:shadow-md transition flex flex-col overflow-hidden group">
+              <button type="button" onclick="openLightbox(${idx})"
+                class="relative w-full h-48 bg-slate-50 flex items-center justify-center p-4 overflow-hidden cursor-zoom-in">
+                <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-white/90 text-slate-500 text-[11px] font-semibold border border-slate-200">#${p.no}</span>
+                ${p.color ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-sky-100 text-[#0B5394] text-[11px] font-bold">${p.color}</span>` : ''}
+                <img src="${imgSrc}" alt="${p.name}" loading="lazy" class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" />
+                <span class="absolute bottom-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition bg-[#0B5394]/85 text-white text-[11px] px-2.5 py-1 rounded-lg backdrop-blur-sm flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 8v6m-3-3h6m5 0a8 8 0 11-16 0 8 8 0 0116 0z" />
+                  </svg>
+                  Phóng to
+                </span>
+              </button>
+              <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="text-[11px] font-semibold text-[#0EA5E9] uppercase tracking-wide">${p.category}</div>
+                  <h3 class="text-sm font-bold text-slate-800 mt-1 line-clamp-2 leading-snug">${p.name}</h3>
+                  <div class="mt-2 inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-xs font-semibold">${p.sku}</div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-100 space-y-1">
+                  ${showVat ? `
+                    <div class="flex items-baseline justify-between">
+                      <span class="text-xs text-slate-500">+VAT 8%</span>
+                      <span class="text-base font-extrabold text-[#0B5394]">${formatPriceCell(p.priceVat)}</span>
+                    </div>
+                  ` : ''}
+                  ${showNoVat ? `
+                    <div class="flex items-baseline justify-between">
+                      <span class="text-xs text-slate-400">-VAT</span>
+                      <span class="text-xs font-semibold text-slate-600">${formatPriceCell(p.priceNoVat)}</span>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 6. LIGHTBOX POPUP MODAL (CORE FEATURE)
+    // =========================================================================
+    window.openLightbox = function(filteredIdx) {
+      if (filteredIdx < 0 || filteredIdx >= state.filtered.length) return;
+      state.lightboxIndex = filteredIdx;
+      state.zoom = 1;
+      updateLightboxContent();
+      el.lightboxModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    };
+
+    function closeLightbox() {
+      el.lightboxModal.classList.add('hidden');
+      document.body.style.overflow = '';
+      state.lightboxIndex = -1;
+    }
+
+    function updateLightboxContent() {
+      const p = state.filtered[state.lightboxIndex];
+      if (!p) return;
+
+      el.lightboxImg.src = getProductImageSrc(p);
+      el.lightboxImg.alt = p.name;
+      applyZoom(1);
+
+      el.lbCounter.textContent = `${state.lightboxIndex + 1} / ${state.filtered.length}`;
+      el.lbGroup.textContent = p.group;
+      el.lbNo.textContent = `STT #${p.no}`;
+      el.lbTitle.textContent = p.name;
+      el.lbCategory.textContent = p.category;
+      el.lbSku.textContent = p.sku;
+      el.lbColor.textContent = p.color || 'Tiêu chuẩn';
+
+      el.lbPriceVat.innerHTML = p.priceVat ? `${p.priceVat} ₫` : 'Liên hệ báo giá';
+      el.lbPriceNoVat.innerHTML = p.priceNoVat ? `${p.priceNoVat} ₫` : 'Liên hệ';
+
+      // Respect price mode in lightbox too
+      el.lbPriceVatBox.classList.toggle('hidden', state.priceMode === 'novat');
+      el.lbPriceNoVatBox.classList.toggle('hidden', state.priceMode === 'vat');
+
+      // Disable/enable prev/next visually
+      el.lbPrev.classList.toggle('opacity-30', state.filtered.length <= 1);
+      el.lbNext.classList.toggle('opacity-30', state.filtered.length <= 1);
+    }
+
+    function applyZoom(newZoom) {
+      state.zoom = Math.max(0.5, Math.min(3, newZoom));
+      el.lightboxImg.style.transform = `scale(${state.zoom})`;
+      el.lbZoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
+      el.lbImgWrapper.classList.toggle('cursor-zoom-in', state.zoom <= 1);
+      el.lbImgWrapper.classList.toggle('cursor-zoom-out', state.zoom > 1);
+    }
+
+    function navigateLightbox(step) {
+      if (state.filtered.length <= 1) return;
+      state.lightboxIndex = (state.lightboxIndex + step + state.filtered.length) % state.filtered.length;
+      updateLightboxContent();
+    }
+
+    // Lightbox event listeners
+    el.lbClose.addEventListener('click', closeLightbox);
+    el.lightboxBackdrop.addEventListener('click', closeLightbox);
+    el.lbPrev.addEventListener('click', () => navigateLightbox(-1));
+    el.lbNext.addEventListener('click', () => navigateLightbox(1));
+    el.lbZoomIn.addEventListener('click', () => applyZoom(state.zoom + 0.35));
+    el.lbZoomOut.addEventListener('click', () => applyZoom(state.zoom - 0.35));
+    el.lbZoomReset.addEventListener('click', () => applyZoom(1));
+    el.lightboxImg.addEventListener('click', () => {
+      applyZoom(state.zoom > 1 ? 1 : 1.8);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (state.lightboxIndex === -1) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') navigateLightbox(-1);
+      else if (e.key === 'ArrowRight') navigateLightbox(1);
+      else if (e.key === '+' || e.key === '=') applyZoom(state.zoom + 0.35);
+      else if (e.key === '-') applyZoom(state.zoom - 0.35);
+    });
+
+    // =========================================================================
+    // 7. PDF IMAGE EXTRACTOR (pdf.js) — AUTO MAPS TO 115 PRODUCTS
+    // =========================================================================
+    // Exact slot mapping for DS SP CO HINH.pdf:
+    // Skips rows 8, 9 (no images).
+    // Shared-image pairs: 10-11, 12-13, 16-17, 18-19, 20-21, 22-23, 26-27, 31-32, 33-34, 104-105.
+    function buildPdfImageSlots() {
+      const skipSet = new Set([8, 9]);
+      const pairFirst = new Map([
+        [10, 11], [12, 13], [16, 17], [18, 19], [20, 21],
+        [22, 23], [26, 27], [31, 32], [33, 34], [104, 105]
+      ]);
+      const pairSecond = new Set(pairFirst.values());
+      const slots = [];
+
+      for (let no = 1; no <= 115; no++) {
+        if (skipSet.has(no) || pairSecond.has(no)) continue;
+        if (pairFirst.has(no)) {
+          slots.push([no, pairFirst.get(no)]);
+        } else {
+          slots.push([no]);
+        }
+      }
+      return slots; // 103 unique image slots covering 113 products
+    }
+
+    function multiplyMatrix(m1, m2) {
+      return [
+        m1[0] * m2[0] + m1[2] * m2[1],
+        m1[1] * m2[0] + m1[3] * m2[1],
+        m1[0] * m2[2] + m1[2] * m2[3],
+        m1[1] * m2[2] + m1[3] * m2[3],
+        m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+        m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+      ];
+    }
+
+    async function imageObjToBlobUrl(imgObj) {
+      if (!imgObj || !imgObj.width || !imgObj.height) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = imgObj.width;
+      canvas.height = imgObj.height;
+      const ctx = canvas.getContext('2d');
+
+      if (imgObj.bitmap) {
+        ctx.drawImage(imgObj.bitmap, 0, 0);
+      } else if (imgObj.data) {
+        const imgData = ctx.createImageData(imgObj.width, imgObj.height);
+        const src = imgObj.data;
+        const dst = imgData.data;
+        const len = imgObj.width * imgObj.height;
+
+        if (src.length === len * 4) {
+          dst.set(src);
+        } else if (src.length === len * 3) {
+          for (let i = 0, j = 0; i < src.length; i += 3, j += 4) {
+            dst[j] = src[i];
+            dst[j + 1] = src[i + 1];
+            dst[j + 2] = src[i + 2];
+            dst[j + 3] = 255;
+          }
+        } else if (src.length === len) {
+          for (let i = 0, j = 0; i < src.length; i++, j += 4) {
+            dst[j] = dst[j + 1] = dst[j + 2] = src[i];
+            dst[j + 3] = 255;
+          }
+        } else {
+          return null;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } else {
+        return null;
+      }
+
+      return new Promise(resolve => {
+        canvas.toBlob(blob => {
+          resolve(blob ? URL.createObjectURL(blob) : null);
+        }, 'image/png');
+      });
+    }
+
+    async function extractImagesFromPdf(file) {
+      if (!window.pdfjsLib) {
+        showToast('Không thể tải thư viện PDF.js. Vui lòng kiểm tra kết nối mạng.', 'error');
+        return;
+      }
+
+      el.pdfProgressBox.classList.remove('hidden');
+      el.pdfProgressBar.style.width = '5%';
+      el.pdfProgressPct.textContent = '5%';
+      el.pdfProgressText.textContent = 'Đang đọc file PDF...';
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const totalPages = pdf.numPages;
+        const allExtractedUrls = [];
+
+        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+          const pct = Math.round((pageNum / totalPages) * 90);
+          el.pdfProgressBar.style.width = `${pct}%`;
+          el.pdfProgressPct.textContent = `${pct}%`;
+          el.pdfProgressText.textContent = `Đang tách ảnh trang ${pageNum} / ${totalPages}...`;
+
+          const page = await pdf.getPage(pageNum);
+          // Render at tiny scale to force pdf.js to decode all image XObjects into page.objs
+          const viewport = page.getViewport({ scale: 0.25 });
+          const dummyCanvas = document.createElement('canvas');
+          dummyCanvas.width = viewport.width;
+          dummyCanvas.height = viewport.height;
+          await page.render({ canvasContext: dummyCanvas.getContext('2d'), viewport }).promise;
+
+          const opList = await page.getOperatorList();
+          const OPS = pdfjsLib.OPS;
+          let ctm = [1, 0, 0, 1, 0, 0];
+          const stack = [];
+          const pageImages = [];
+
+          for (let i = 0; i < opList.fnArray.length; i++) {
+            const fn = opList.fnArray[i];
+            const args = opList.argsArray[i];
+
+            if (fn === OPS.save) {
+              stack.push([...ctm]);
+            } else if (fn === OPS.restore) {
+              if (stack.length) ctm = stack.pop();
+            } else if (fn === OPS.transform) {
+              ctm = multiplyMatrix(ctm, args);
+            } else if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject) {
+              const objId = args[0];
+              const yPos = ctm[5];
+              const w = Math.hypot(ctm[0], ctm[1]);
+              const h = Math.hypot(ctm[2], ctm[3]);
+              // Filter out tiny decorative lines/artifacts
+              if (w >= 12 && h >= 12) {
+                pageImages.push({ objId, yPos, isInline: false });
+              }
+            } else if (fn === OPS.paintInlineImageXObject) {
+              const imgObj = args[0];
+              const yPos = ctm[5];
+              const w = Math.hypot(ctm[0], ctm[1]);
+              const h = Math.hypot(ctm[2], ctm[3]);
+              if (w >= 12 && h >= 12) {
+                pageImages.push({ imgObj, yPos, isInline: true });
+              }
+            }
+          }
+
+          // Sort top-to-bottom (higher Y is higher on PDF page)
+          pageImages.sort((a, b) => b.yPos - a.yPos);
+
+          for (const item of pageImages) {
+            let imgObj = item.isInline ? item.imgObj : null;
+            if (!item.isInline) {
+              try {
+                imgObj = page.objs.has(item.objId)
+                  ? page.objs.get(item.objId)
+                  : (page.commonObjs.has(item.objId) ? page.commonObjs.get(item.objId) : null);
+              } catch (_) {
+                imgObj = null;
+              }
+            }
+            if (imgObj) {
+              const url = await imageObjToBlobUrl(imgObj);
+              if (url) allExtractedUrls.push(url);
+            }
+          }
+        }
+
+        // Map extracted images to product slots
+        const slots = buildPdfImageSlots();
+        let assignedCount = 0;
+
+        for (let i = 0; i < Math.min(slots.length, allExtractedUrls.length); i++) {
+          const nos = slots[i];
+          const url = allExtractedUrls[i];
+          nos.forEach(no => {
+            const prod = PRODUCTS.find(p => p.no === no);
+            if (prod) {
+              prod.realImage = url;
+              assignedCount++;
+            }
+          });
+        }
+
+        el.pdfProgressBar.style.width = '100%';
+        el.pdfProgressPct.textContent = '100%';
+        el.pdfProgressText.textContent = `Hoàn tất! Đã nạp ảnh cho ${assignedCount} sản phẩm.`;
+
+        setTimeout(() => {
+          el.pdfProgressBox.classList.add('hidden');
+        }, 1200);
+
+        if (assignedCount > 0) {
+          el.guideBanner.classList.add('hidden');
+          renderProducts();
+          showToast(`Đã nạp thành công ảnh thật cho ${assignedCount} sản phẩm từ PDF!`, 'success');
+        } else {
+          showToast('Không tìm thấy ảnh sản phẩm nhúng trong file PDF này.', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        el.pdfProgressBox.classList.add('hidden');
+        showToast('Lỗi khi đọc file PDF. Vui lòng thử lại với file DS SP CO HINH.pdf.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 8. FOLDER IMAGE LOADER (AUTO MATCH BY SKU + COLOR)
+    // =========================================================================
+    function handleFolderUpload(files) {
+      const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+      if (imageFiles.length === 0) {
+        showToast('Không tìm thấy file ảnh nào trong thư mục đã chọn.', 'error');
+        return;
+      }
+
+      const normalize = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const fileEntries = imageFiles.map(f => ({
+        file: f,
+        normName: normalize(f.name.replace(/\.[^.]+$/, '')),
+        url: URL.createObjectURL(f)
+      }));
+
+      let matched = 0;
+      PRODUCTS.forEach(p => {
+        const skuNorm = normalize(p.sku);
+        const fullNorm = normalize(p.sku + p.color);
+
+        // Priority 1: Exact match SKU + Color
+        let found = p.color ? fileEntries.find(e => e.normName.includes(fullNorm)) : null;
+        // Priority 2: Match SKU only
+        if (!found) {
+          found = fileEntries.find(e => e.normName.includes(skuNorm));
+        }
+
+        if (found) {
+          p.realImage = found.url;
+          matched++;
+        }
+      });
+
+      if (matched > 0) {
+        el.guideBanner.classList.add('hidden');
+        renderProducts();
+        showToast(`Đã khớp tự động ${matched} sản phẩm từ ${imageFiles.length} ảnh!`, 'success');
+      } else {
+        showToast('Chưa khớp được tên file ảnh nào với Mã sản phẩm.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 9. UI EVENT BINDINGS
+    // =========================================================================
+    el.searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      applyFilters();
+    });
+
+    el.btnClearSearch.addEventListener('click', () => {
+      state.search = '';
+      el.searchInput.value = '';
+      el.searchInput.focus();
+      applyFilters();
+    });
+
+    el.btnResetFilters.addEventListener('click', () => {
+      state.search = '';
+      state.group = 'Tất cả';
+      el.searchInput.value = '';
+      applyFilters();
+    });
+
+    el.btnCloseBanner.addEventListener('click', () => {
+      el.guideBanner.classList.add('hidden');
+    });
+
+    // Price mode toggle
+    document.querySelectorAll('.price-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.priceMode = btn.dataset.price;
+        document.querySelectorAll('.price-btn').forEach(b => {
+          const active = b === btn;
+          b.className = `price-btn px-2.5 py-1.5 rounded-lg transition ${
+            active ? 'bg-white text-[#0B5394] shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+        renderProducts();
+      });
+    });
+
+    // View mode toggle
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const isTable = mode === 'table';
+      el.btnViewTable.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition ${
+        isTable ? 'bg-white text-[#0B5394] shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'
+      }`;
+      el.btnViewGrid.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition ${
+        !isTable ? 'bg-white text-[#0B5394] shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'
+      }`;
+      renderProducts();
+    }
+
+    el.btnViewTable.addEventListener('click', () => setViewMode('table'));
+    el.btnViewGrid.addEventListener('click', () => setViewMode('grid'));
+
+    // PDF & Folder buttons
+    el.btnLoadPdf.addEventListener('click', () => el.pdfFileInput.click());
+    el.pdfFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) extractImagesFromPdf(file);
+      e.target.value = '';
+    });
+
+    el.btnLoadFolder.addEventListener('click', () => el.folderFileInput.click());
+    el.folderFileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleFolderUpload(e.target.files);
+      e.target.value = '';
+    });
+
+    // Initial render
+    applyFilters();
+  </script>
+</body>
+</html>
