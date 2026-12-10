@@ -25,6 +25,8 @@
       color: var(--text);
       line-height: 1.4;
     }
+
+    /* Header cuộn qua tự nhiên để nhường chỗ cho thanh bộ lọc ghim ở top: 0 */
     header {
       position: relative; z-index: 30;
       background: var(--primary); color: #fff;
@@ -41,6 +43,8 @@
       background: rgba(22, 163, 74, 0.25); border: 1px solid rgba(134, 239, 172, 0.6);
       color: #dcfce7; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 20px;
     }
+
+    /* Buttons */
     .btn {
       border: none; border-radius: 6px; padding: 8px 12px;
       font-size: 13px; font-weight: 600; cursor: pointer;
@@ -53,12 +57,15 @@
     .btn-outline:hover { background: rgba(255,255,255,0.24); }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: #084276; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #15803d; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-danger:hover { background: #b5241b; }
     .btn-ghost { background: #fff; color: var(--text); border: 1px solid var(--border); }
     .btn-ghost:hover { background: #f3f4f6; }
     .btn-sm { padding: 5px 9px; font-size: 12px; }
 
+    /* Thanh bộ lọc ghim cố định trên cả Web & Mobile */
     .sticky-filters {
       position: -webkit-sticky;
       position: sticky;
@@ -70,19 +77,10 @@
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
       padding: 10px 16px;
     }
-    .sticky-inner {
-      max-width: 1328px;
-      margin: 0 auto;
-    }
-    .filter-panel {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    }
-    .search-row {
-      display: flex; gap: 8px; flex: 1.5; min-width: 220px;
-    }
-    .filter-dropdowns {
-      display: flex; flex-wrap: wrap; gap: 8px; flex: 3; align-items: center;
-    }
+    .sticky-inner { max-width: 1328px; margin: 0 auto; }
+    .filter-panel { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .search-row { display: flex; gap: 8px; flex: 1.5; min-width: 220px; }
+    .filter-dropdowns { display: flex; flex-wrap: wrap; gap: 8px; flex: 3; align-items: center; }
     .filter-panel input, .filter-panel select {
       padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px;
       font-size: 13.5px; background: #fff; outline: none; color: var(--text);
@@ -98,20 +96,8 @@
     }
     .filter-badge.show { display: inline-block; }
 
-    .sub-bar-wrap {
-      max-width: 1360px; margin: 12px auto; padding: 0 16px;
-    }
-    .filter-panel input, .filter-panel select {
-      padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 13.5px; background: #fff; outline: none; color: var(--text);
-    }
-    .filter-panel input:focus, .filter-panel select:focus { border-color: var(--primary); }
-    #searchInput { flex: 1.5; min-width: 210px; }
-    .filter-panel select { flex: 1; min-width: 155px; }
-
-    .sub-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    }
+    .sub-bar-wrap { max-width: 1360px; margin: 12px auto; padding: 0 16px; }
+    .sub-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .view-toggle { display: flex; background: #e5e7eb; border-radius: 8px; padding: 3px; }
     .view-toggle button {
       border: none; background: transparent; padding: 6px 12px; border-radius: 6px;
@@ -135,6 +121,12 @@
     }
     tbody td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tbody tr:hover { background: #f9fbff; }
+    .prod-link { cursor: pointer; color: var(--text); font-weight: 600; transition: color 0.15s; }
+    .prod-link:hover { color: var(--primary); text-decoration: underline; }
+    .hl-dot {
+      display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 600;
+      background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 10px; vertical-align: middle;
+    }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .vat { font-weight: 700; color: var(--primary); }
     .code-badge {
@@ -158,9 +150,7 @@
     }
 
     /* Grid View */
-    .grid-wrap {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px;
-    }
+    .grid-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
       overflow: hidden; display: flex; flex-direction: column;
@@ -174,7 +164,8 @@
     .card-img img { max-width: 92%; max-height: 92%; object-fit: contain; }
     .card-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
     .card-cat { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
-    .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .card-title { font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
+    .card-title:hover { color: var(--primary); }
     .card-prices { margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 13px; }
     .card-prices .vat { font-size: 15px; }
 
@@ -186,11 +177,12 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: #fff; border-radius: 14px; width: 100%; max-width: 780px;
+      background: #fff; border-radius: 14px; width: 100%; max-width: 800px;
       max-height: 94vh; display: flex; flex-direction: column; overflow: hidden;
       box-shadow: 0 20px 50px rgba(0,0,0,0.35);
     }
-    .modal-sm { max-width: 400px; }
+    .modal-sm { max-width: 420px; }
+    .modal-md { max-width: 560px; }
     .modal-header {
       padding: 14px 18px; border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -199,25 +191,28 @@
     .modal-title-group p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
     .close-btn {
       width: 34px; height: 34px; border-radius: 50%; border: none;
-      background: #f3f4f6; font-size: 20px; cursor: pointer; color: #374151;
+      background: #f3f4f6; font-size: 20px; cursor: pointer; color: #374151; flex-shrink: 0;
     }
     .close-btn:hover { background: #e5e7eb; }
     .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 
-    /* Login Form */
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
     .form-group label { font-size: 13px; font-weight: 600; color: var(--text); }
-    .form-group input {
-      padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 14px; outline: none;
+    .form-group input, .form-group textarea {
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13.5px; font-family: inherit; outline: none;
     }
-    .form-group input:focus { border-color: var(--primary); }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--primary); }
+    .form-group textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
 
     /* Main large image stage */
     .stage {
       position: relative; background: #f8fafc; border: 1px solid var(--border);
-      border-radius: 10px; height: 370px; display: flex; align-items: center; justify-content: center;
-      overflow: hidden;
+      border-radius: 10px; height: 340px; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0;
     }
     .stage img {
       max-width: 96%; max-height: 96%; object-fit: contain;
@@ -249,7 +244,7 @@
     }
     .thumb-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .opt-card {
-      border: 2px dashed var(--border); border-radius: 10px; height: 112px;
+      border: 2px dashed var(--border); border-radius: 10px; height: 104px;
       background: #fafafa; position: relative; overflow: hidden;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       cursor: pointer; transition: 0.15s;
@@ -273,6 +268,38 @@
     .opt-btn:hover { background: var(--primary); color: #fff; }
     .opt-btn.del:hover { background: var(--danger); color: #fff; }
     .opt-add-text { font-size: 12.5px; color: var(--primary); font-weight: 600; text-align: center; }
+
+    /* Highlights Section inside Popup */
+    .highlight-box {
+      background: #f8fafc; border: 1px solid #dbeafe; border-left: 4px solid var(--primary);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .highlight-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .highlight-header h3 {
+      font-size: 14px; font-weight: 700; color: var(--primary);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .highlight-list {
+      list-style: none; display: flex; flex-direction: column; gap: 6px;
+      font-size: 13.5px; color: var(--text);
+    }
+    .highlight-list li { position: relative; padding-left: 18px; line-height: 1.5; }
+    .highlight-list li::before {
+      content: "✓"; position: absolute; left: 0; top: 0;
+      color: var(--primary); font-weight: 700;
+    }
+    .highlight-empty { font-size: 13px; color: var(--muted); font-style: italic; }
+    .highlight-editor textarea {
+      width: 100%; min-height: 100px; padding: 10px 12px; border: 1px solid var(--primary);
+      border-radius: 8px; font-family: inherit; font-size: 13.5px; line-height: 1.5; outline: none;
+    }
+    .highlight-editor-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px;
+    }
+    .highlight-hint { font-size: 12px; color: var(--muted); }
 
     .modal-footer {
       padding: 12px 18px; border-top: 1px solid var(--border); background: #f8fafc;
@@ -323,11 +350,12 @@
   </div>
 </header>
 
+<!-- Thanh bộ lọc ghim cố định (Sticky) -->
 <div class="sticky-filters">
   <div class="sticky-inner">
     <div class="filter-panel">
       <div class="search-row">
-        <input type="text" id="searchInput" placeholder="Tìm tên SP, mã SP, màu sắc..." />
+        <input type="text" id="searchInput" placeholder="Tìm tên SP, mã SP, màu sắc, điểm nổi bật..." />
         <button type="button" class="btn btn-primary mobile-filter-btn" id="mobileFilterBtn" onclick="toggleMobileFilters()">
           Bộ lọc <span class="filter-badge" id="filterCountBadge">0</span>
         </button>
@@ -374,7 +402,7 @@
 
 <div class="container" id="appContent"></div>
 
-<!-- Popup Lightbox + Gallery Editor -->
+<!-- Popup Chi tiết sản phẩm (1 ảnh lớn + 3 ảnh nhỏ + Điểm nổi bật) -->
 <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-header">
@@ -387,20 +415,75 @@
 
     <div class="modal-body">
       <div class="stage" id="stageArea"></div>
+
       <div class="sub-gallery-header">
         <span><strong>3 ảnh tùy chọn bên dưới</strong> (bấm để phóng to lên trên)</span>
         <span id="slotCounter"></span>
       </div>
       <div class="thumb-options" id="thumbOptions"></div>
+
+      <div id="highlightContainer"></div>
     </div>
 
     <div class="modal-footer">
       <div class="price-summary" id="mPrices"></div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-ghost" onclick="switchProduct(-1)">&larr; SP trước</button>
-        <button class="btn btn-ghost" onclick="switchProduct(1)">SP sau &rarr;</button>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <button class="btn btn-primary btn-sm" id="modalEditProdBtn" style="display:none;" onclick="openProductFormModal(activeProductId)">Sửa thông tin</button>
+        <button class="btn btn-danger btn-sm" id="modalDeleteBtn" style="display:none;" onclick="deleteProduct(activeProductId)">Xóa SP</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchProduct(-1)">&larr; SP trước</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchProduct(1)">SP sau &rarr;</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Popup Thêm / Sửa Sản Phẩm (Admin) -->
+<div class="modal-backdrop" id="productFormBackdrop" onclick="if(event.target===this) closeProductFormModal()">
+  <div class="modal modal-md">
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <h2 id="formModalTitle">Thêm sản phẩm mới</h2>
+        <p>Tự động đồng bộ lên Supabase cho cả máy tính &amp; điện thoại</p>
+      </div>
+      <button class="close-btn" onclick="closeProductFormModal()">&times;</button>
+    </div>
+    <form class="modal-body" onsubmit="handleSaveProductForm(event)">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="fCat">Danh mục *</label>
+          <input type="text" id="fCat" list="categoryDatalist" required placeholder="Chọn danh mục có sẵn hoặc gõ mới..." />
+          <datalist id="categoryDatalist"></datalist>
+        </div>
+        <div class="form-group full">
+          <label for="fName">Tên diễn giải *</label>
+          <input type="text" id="fName" required placeholder="Vd: Nồi cơm điện Tiger JNP-1000 FK" />
+        </div>
+        <div class="form-group">
+          <label for="fCode">Mã sản phẩm *</label>
+          <input type="text" id="fCode" required placeholder="Vd: JNP-1000" />
+        </div>
+        <div class="form-group">
+          <label for="fColor">Màu sắc</label>
+          <input type="text" id="fColor" placeholder="Vd: FK, K, W..." />
+        </div>
+        <div class="form-group">
+          <label for="fNoVat">Giá (-VAT)</label>
+          <input type="text" id="fNoVat" placeholder="Vd: 2,990,909" />
+        </div>
+        <div class="form-group">
+          <label for="fVat">Giá (+VAT 8%)</label>
+          <input type="text" id="fVat" placeholder="Vd: 3,230,182" />
+        </div>
+        <div class="form-group full">
+          <label for="fHighlights">Điểm nổi bật của sản phẩm (Highlight)</label>
+          <textarea id="fHighlights" placeholder="Nhập mỗi điểm nổi bật trên 1 dòng...&#10;Vd:&#10;Sản xuất tại Nhật Bản&#10;Lòng nồi chống dính cao cấp, giữ ấm 12 giờ"></textarea>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button type="button" class="btn btn-ghost" onclick="closeProductFormModal()">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="formSubmitBtn">Lưu sản phẩm</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -410,7 +493,7 @@
     <div class="modal-header">
       <div class="modal-title-group">
         <h2>Đăng nhập Quản trị (Admin)</h2>
-        <p>Chỉ Admin mới có quyền thêm, sửa, xóa ảnh</p>
+        <p>Chỉ Admin mới có quyền thêm, sửa, xóa sản phẩm và ảnh</p>
       </div>
       <button class="close-btn" onclick="closeLoginModal()">&times;</button>
     </div>
@@ -442,7 +525,7 @@ const SUPABASE_URL = "https://lifaynficplosymtsvua.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_k_bZYSYxIdaJWKE1jY9egw_1ATcFJsG";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Dữ liệu 115 sản phẩm Tiger T5.2026
+// Dữ liệu gốc 115 sản phẩm Tiger T5.2026
 const RAW_PRODUCTS = [
   [1,"Nồi cơm điện","Nồi cơm điện Tiger JNP-1000 FK","JNP-1000","FK","2,990,909","3,230,182"],
   [2,"Nồi cơm điện","Nồi cơm điện Tiger JNP-1000 FL","JNP-1000","FL","2,990,909","3,230,182"],
@@ -561,38 +644,54 @@ const RAW_PRODUCTS = [
   [115,"Bình thủy chứa","Bình thủy chứa PWO-A200 WW","PWO-A200","WW","1,750,000","1,890,000"]
 ];
 
+function esc(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 function parsePrice(str) {
   return str ? Number(String(str).replace(/[^\d]/g, "")) : 0;
 }
-
+function formatPriceInput(str) {
+  const num = parsePrice(str);
+  return num > 0 ? num.toLocaleString("en-US") : "";
+}
 function normalizeText(str) {
   return (str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
 }
+function buildProductObj(p) {
+  return {
+    id: Number(p.id),
+    cat: p.cat || "",
+    name: p.name || "",
+    code: p.code || "",
+    color: p.color || "",
+    noVat: p.noVat || "",
+    vat: p.vat || "",
+    highlights: p.highlights || "",
+    vatNum: parsePrice(p.vat),
+    searchKey: normalizeText(`${p.name} ${p.code} ${p.color} ${p.cat} ${p.highlights || ""}`)
+  };
+}
 
-const PRODUCTS = RAW_PRODUCTS.map(r => ({
-  id: r[0], cat: r[1], name: r[2], code: r[3], color: r[4],
-  noVat: r[5], vat: r[6], vatNum: parsePrice(r[6]),
-  searchKey: normalizeText(`${r[2]} ${r[3]} ${r[4]} ${r[1]}`)
-}));
-
+let PRODUCTS = [];
+let maxProductId = 115;
 let galleries = {};
 let isAdmin = false;
 let currentView = "table";
-let filteredProducts = [...PRODUCTS];
+let filteredProducts = [];
 let activeProductId = null;
 let activeSlot = 0;
+let editingProductId = null; // null = thêm mới, số = sửa SP
+let isEditingHighlight = false;
 let pendingUpload = null;
 
 function getGallery(productId) {
   if (!galleries[productId]) galleries[productId] = [null, null, null, null];
   return galleries[productId];
 }
-function getFirstImage(productId) {
-  return getGallery(productId).find(Boolean) || null;
-}
-function countImages(productId) {
-  return getGallery(productId).filter(Boolean).length;
-}
+function getFirstImage(productId) { return getGallery(productId).find(Boolean) || null; }
+function countImages(productId) { return getGallery(productId).filter(Boolean).length; }
 function showToast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg;
@@ -602,7 +701,7 @@ function showToast(msg) {
 }
 
 // =========================================================================
-// 2. SUPABASE: ĐĂNG NHẬP, TẢI ẢNH, NÉN ẢNH & LƯU DATABASE
+// 2. SUPABASE: ĐĂNG NHẬP, TẢI DỮ LIỆU, THÊM / SỬA / XÓA SẢN PHẨM & ẢNH
 // =========================================================================
 async function checkAuthSession() {
   const { data: { session } } = await sb.auth.getSession();
@@ -615,6 +714,7 @@ function renderToolbar() {
   if (isAdmin) {
     wrap.innerHTML = `
       <span class="admin-badge">Chế độ Admin</span>
+      <button class="btn btn-success" onclick="openProductFormModal(null)">+ Thêm sản phẩm</button>
       <button class="btn btn-light" onclick="triggerBulkUpload()">Nạp nhiều ảnh</button>
       <button class="btn btn-outline" onclick="handleAdminLogout()">Đăng xuất</button>
     `;
@@ -652,27 +752,35 @@ async function handleAdminLogin(e) {
   renderToolbar();
   renderList();
   if (activeProductId) renderModal();
-  showToast("Đã bật chế độ Admin (có thể thêm/sửa/xóa ảnh)");
+  showToast("Đã bật chế độ Admin");
 }
 
 async function handleAdminLogout() {
   await sb.auth.signOut();
   isAdmin = false;
+  isEditingHighlight = false;
   renderToolbar();
   renderList();
   if (activeProductId) renderModal();
   showToast("Đã chuyển sang chế độ Khách xem");
 }
 
-async function loadAllGalleries() {
-  const { data, error } = await sb.from("product_images").select("product_id, images");
-  if (error) {
-    console.error("Lỗi tải Supabase:", error);
-    showToast("Chưa kết nối được Supabase (kiểm tra lại URL/Key)");
-    return;
-  }
-  if (data) {
-    data.forEach(row => {
+async function loadAllData() {
+  const productMap = new Map();
+  RAW_PRODUCTS.forEach(r => {
+    productMap.set(r[0], buildProductObj({
+      id: r[0], cat: r[1], name: r[2], code: r[3], color: r[4], noVat: r[5], vat: r[6], highlights: ""
+    }));
+    if (r[0] > maxProductId) maxProductId = r[0];
+  });
+
+  const [imgRes, prodRes] = await Promise.all([
+    sb.from("product_images").select("product_id, images"),
+    sb.from("products").select("*")
+  ]);
+
+  if (!imgRes.error && imgRes.data) {
+    imgRes.data.forEach(row => {
       if (Array.isArray(row.images)) {
         galleries[row.product_id] = [
           row.images[0] || null, row.images[1] || null,
@@ -681,11 +789,174 @@ async function loadAllGalleries() {
       }
     });
   }
+
+  if (!prodRes.error && prodRes.data) {
+    prodRes.data.forEach(row => {
+      const id = Number(row.id);
+      if (id > maxProductId) maxProductId = id;
+      if (row.is_deleted) {
+        productMap.delete(id);
+      } else {
+        const base = productMap.get(id) || {};
+        productMap.set(id, buildProductObj({
+          id,
+          cat: row.cat || base.cat || "",
+          name: row.name || base.name || "",
+          code: row.code || base.code || "",
+          color: row.color ?? base.color ?? "",
+          noVat: row.no_vat ?? base.noVat ?? "",
+          vat: row.vat ?? base.vat ?? "",
+          highlights: row.highlights ?? base.highlights ?? ""
+        }));
+      }
+    });
+  } else if (prodRes.error) {
+    console.warn("Chưa có bảng products hoặc lỗi tải:", prodRes.error.message);
+  }
+
+  PRODUCTS = Array.from(productMap.values()).sort((a, b) => a.id - b.id);
+  initCategories();
 }
 
-// Tự động nén ảnh trước khi đẩy lên Supabase Storage (nhẹ ~100KB, nét trên điện thoại)
+async function upsertProductToDB(p, isDeleted = false) {
+  const { error } = await sb.from("products").upsert({
+    id: p.id,
+    cat: p.cat,
+    name: p.name,
+    code: p.code,
+    color: p.color,
+    no_vat: p.noVat,
+    vat: p.vat,
+    highlights: p.highlights || "",
+    is_deleted: isDeleted,
+    updated_at: new Date().toISOString()
+  });
+  if (error) throw error;
+}
+
+// --- THÊM & SỬA THÔNG TIN SẢN PHẨM ---
+function openProductFormModal(productId) {
+  if (!isAdmin) return openLoginModal();
+  editingProductId = productId;
+  const p = productId ? PRODUCTS.find(x => x.id === productId) : null;
+
+  document.getElementById("formModalTitle").textContent = p ? `Sửa sản phẩm #${p.id}` : "Thêm sản phẩm mới";
+  document.getElementById("formSubmitBtn").textContent = p ? "Cập nhật" : "Lưu sản phẩm";
+  document.getElementById("fCat").value = p ? p.cat : "";
+  document.getElementById("fName").value = p ? p.name : "";
+  document.getElementById("fCode").value = p ? p.code : "";
+  document.getElementById("fColor").value = p ? p.color : "";
+  document.getElementById("fNoVat").value = p ? p.noVat : "";
+  document.getElementById("fVat").value = p ? p.vat : "";
+  document.getElementById("fHighlights").value = p ? p.highlights : "";
+
+  document.getElementById("productFormBackdrop").classList.add("open");
+  setTimeout(() => document.getElementById("fCat").focus(), 50);
+}
+
+function closeProductFormModal() {
+  document.getElementById("productFormBackdrop").classList.remove("open");
+  editingProductId = null;
+}
+
+async function handleSaveProductForm(e) {
+  e.preventDefault();
+  const btn = document.getElementById("formSubmitBtn");
+  btn.disabled = true; btn.textContent = "Đang lưu...";
+
+  const isEdit = editingProductId !== null;
+  const targetId = isEdit ? editingProductId : (maxProductId + 1);
+
+  const prodObj = buildProductObj({
+    id: targetId,
+    cat: document.getElementById("fCat").value.trim(),
+    name: document.getElementById("fName").value.trim(),
+    code: document.getElementById("fCode").value.trim(),
+    color: document.getElementById("fColor").value.trim(),
+    noVat: formatPriceInput(document.getElementById("fNoVat").value),
+    vat: formatPriceInput(document.getElementById("fVat").value),
+    highlights: document.getElementById("fHighlights").value.trim()
+  });
+
+  try {
+    await upsertProductToDB(prodObj, false);
+    if (isEdit) {
+      const idx = PRODUCTS.findIndex(x => x.id === targetId);
+      if (idx >= 0) PRODUCTS[idx] = prodObj;
+    } else {
+      maxProductId = targetId;
+      PRODUCTS.push(prodObj);
+    }
+    initCategories();
+    closeProductFormModal();
+    applyFilter();
+    if (activeProductId === targetId) renderModal();
+    showToast(isEdit ? `Đã cập nhật sản phẩm #${targetId}` : `Đã thêm sản phẩm #${targetId}: ${prodObj.name}`);
+  } catch (err) {
+    alert("Lỗi lưu sản phẩm (kiểm tra đã chạy SQL tạo bảng products chưa): " + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = isEdit ? "Cập nhật" : "Lưu sản phẩm";
+  }
+}
+
+async function deleteProduct(productId) {
+  if (!isAdmin) return openLoginModal();
+  const p = PRODUCTS.find(x => x.id === productId);
+  if (!p) return;
+  if (!confirm(`Bạn chắc chắn muốn XÓA sản phẩm:\n"${p.name}" (${p.code})?`)) return;
+
+  try {
+    await upsertProductToDB(p, true);
+    PRODUCTS = PRODUCTS.filter(x => x.id !== productId);
+    if (activeProductId === productId) closeModal();
+    initCategories();
+    applyFilter();
+    showToast(`Đã xóa sản phẩm: ${p.name}`);
+  } catch (err) {
+    alert("Lỗi xóa sản phẩm: " + err.message);
+  }
+}
+
+// --- SỬA NHANH HIGHLIGHT TRONG POPUP ---
+function startEditHighlight() {
+  if (!isAdmin) return openLoginModal();
+  isEditingHighlight = true;
+  renderHighlightSection();
+  const ta = document.getElementById("highlightTextarea");
+  if (ta) ta.focus();
+}
+function cancelEditHighlight() {
+  isEditingHighlight = false;
+  renderHighlightSection();
+}
+
+async function saveHighlight(productId) {
+  const p = PRODUCTS.find(x => x.id === productId);
+  if (!p) return;
+  const ta = document.getElementById("highlightTextarea");
+  const btn = document.getElementById("saveHighlightBtn");
+  const newText = ta ? ta.value.trim() : "";
+
+  btn.disabled = true; btn.textContent = "Đang lưu...";
+  const updated = buildProductObj({ ...p, highlights: newText });
+
+  try {
+    await upsertProductToDB(updated, false);
+    const idx = PRODUCTS.findIndex(x => x.id === productId);
+    if (idx >= 0) PRODUCTS[idx] = updated;
+    isEditingHighlight = false;
+    renderHighlightSection();
+    applyFilter();
+    showToast("Đã lưu điểm nổi bật của sản phẩm!");
+  } catch (err) {
+    alert("Lỗi lưu mô tả: " + err.message);
+    btn.disabled = false; btn.textContent = "Lưu mô tả";
+  }
+}
+
+// --- NÉN & UPLOAD ẢNH ---
 function compressImage(file, maxWidth = 1200, quality = 0.85) {
-  return new Promise((resolve, reject) => {
+  return new Promise(resolve => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
@@ -701,10 +972,7 @@ function compressImage(file, maxWidth = 1200, quality = 0.85) {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(blob => {
-        if (blob) resolve(blob);
-        else resolve(file);
-      }, "image/webp", quality);
+      canvas.toBlob(blob => resolve(blob || file), "image/webp", quality);
     };
     img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
     img.src = url;
@@ -712,13 +980,11 @@ function compressImage(file, maxWidth = 1200, quality = 0.85) {
 }
 
 async function saveGalleryToDB(productId) {
-  const { error } = await sb
-    .from("product_images")
-    .upsert({
-      product_id: productId,
-      images: getGallery(productId),
-      updated_at: new Date().toISOString()
-    });
+  const { error } = await sb.from("product_images").upsert({
+    product_id: productId,
+    images: getGallery(productId),
+    updated_at: new Date().toISOString()
+  });
   if (error) throw error;
 }
 
@@ -739,27 +1005,31 @@ async function uploadImageToSupabase(productId, slot, file) {
 }
 
 // =========================================================================
-// 3. BỘ LỌC & SẮP XẾP (TÊN, MÃ, DANH MỤC, KHOẢNG GIÁ, TRẠNG THÁI ẢNH)
+// 3. BỘ LỌC STICKY & HIỂN THỊ DANH SÁCH
 // =========================================================================
 function initCategories() {
   const sel = document.getElementById("categoryFilter");
-  [...new Set(PRODUCTS.map(p => p.cat))].forEach(c => {
-    const opt = document.createElement("option");
-    opt.value = c; opt.textContent = c;
-    sel.appendChild(opt);
-  });
+  const datalist = document.getElementById("categoryDatalist");
+  const currentVal = sel.value;
+  const cats = [...new Set(PRODUCTS.map(p => p.cat).filter(Boolean))];
+
+  sel.innerHTML = `<option value="">Tất cả danh mục</option>` +
+    cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  if (cats.includes(currentVal)) sel.value = currentVal;
+
+  datalist.innerHTML = cats.map(c => `<option value="${esc(c)}"></option>`).join("");
 }
+
 function toggleMobileFilters() {
   document.getElementById("filterDropdowns").classList.toggle("open");
 }
-  
+
 function resetFilters() {
   document.getElementById("searchInput").value = "";
   document.getElementById("categoryFilter").value = "";
   document.getElementById("priceFilter").value = "";
   document.getElementById("imageFilter").value = "";
   document.getElementById("sortBy").value = "default";
-  
   applyFilter();
 }
 
@@ -785,30 +1055,24 @@ function applyFilter() {
 
     if (imgState === "has" && countImages(p.id) === 0) return false;
     if (imgState === "missing" && countImages(p.id) > 0) return false;
-
     return true;
   });
 
-  // Sắp xếp
-  if (sortBy === "price-asc") {
-    filteredProducts.sort((a, b) => (a.vatNum || Infinity) - (b.vatNum || Infinity));
-  } else if (sortBy === "price-desc") {
-    filteredProducts.sort((a, b) => b.vatNum - a.vatNum);
-  } else if (sortBy === "name-asc") {
-    filteredProducts.sort((a, b) => a.name.localeCompare(b.name, "vi"));
-  } else if (sortBy === "name-desc") {
-    filteredProducts.sort((a, b) => b.name.localeCompare(a.name, "vi"));
-  } else {
-    filteredProducts.sort((a, b) => a.id - b.id);
-  }
+  if (sortBy === "price-asc") filteredProducts.sort((a, b) => (a.vatNum || Infinity) - (b.vatNum || Infinity));
+  else if (sortBy === "price-desc") filteredProducts.sort((a, b) => b.vatNum - a.vatNum);
+  else if (sortBy === "name-asc") filteredProducts.sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  else if (sortBy === "name-desc") filteredProducts.sort((a, b) => b.name.localeCompare(a.name, "vi"));
+  else filteredProducts.sort((a, b) => a.id - b.id);
 
   document.getElementById("statsText").textContent = `Hiển thị ${filteredProducts.length}/${PRODUCTS.length} sản phẩm`;
+
   const activeCount = [cat, priceRange, imgState, sortBy !== "default" ? sortBy : ""].filter(Boolean).length;
   const badge = document.getElementById("filterCountBadge");
   if (badge) {
     badge.textContent = activeCount;
     badge.classList.toggle("show", activeCount > 0);
   }
+
   renderList();
 }
 
@@ -846,26 +1110,29 @@ function renderList() {
             ${filteredProducts.map(p => {
               const firstImg = getFirstImage(p.id);
               const cnt = countImages(p.id);
+              const hasHl = !!(p.highlights && p.highlights.trim());
               return `
                 <tr>
                   <td>${p.id}</td>
-                  <td>${p.cat}</td>
-                  <td><strong>${p.name}</strong></td>
-                  <td><span class="code-badge">${p.code}</span></td>
-                  <td>${p.color || "-"}</td>
-                  <td class="num">${p.noVat || "-"}</td>
-                  <td class="num vat">${p.vat || "-"}</td>
+                  <td>${esc(p.cat)}</td>
+                  <td>
+                    <span class="prod-link" onclick="openModal(${p.id})">${esc(p.name)}</span>
+                    ${hasHl ? `<span class="hl-dot" title="Có mô tả nổi bật">★ Highlight</span>` : ""}
+                  </td>
+                  <td><span class="code-badge">${esc(p.code)}</span></td>
+                  <td>${esc(p.color) || "-"}</td>
+                  <td class="num">${esc(p.noVat) || "-"}</td>
+                  <td class="num vat">${esc(p.vat) || "-"}</td>
                   <td>
                     <div class="thumb-cell">
-                      <div class="thumb-box" onclick="openModal(${p.id})" title="Bấm để xem ảnh lớn">
+                      <div class="thumb-box" onclick="openModal(${p.id})" title="Bấm để xem ảnh lớn & mô tả">
                         ${firstImg
-                          ? `<img src="${firstImg}" alt="${p.code}" loading="lazy" />${cnt > 1 ? `<span class="img-count">${cnt}/4</span>` : ""}`
-                          : `<span class="thumb-placeholder">${isAdmin ? "+ Thêm ảnh" : "Chưa có ảnh"}</span>`}
+                          ? `<img src="${firstImg}" alt="${esc(p.code)}" loading="lazy" />${cnt > 1 ? `<span class="img-count">${cnt}/4</span>` : ""}`
+                          : `<span class="thumb-placeholder">${isAdmin ? "+ Ảnh" : "Trống"}</span>`}
                       </div>
                       ${isAdmin ? `
-                        <button class="btn btn-sm btn-ghost" onclick="openModal(${p.id})">
-                          ${cnt > 0 ? "Sửa ảnh" : "Thêm ảnh"}
-                        </button>
+                        <button class="btn btn-sm btn-ghost" onclick="openProductFormModal(${p.id})">Sửa</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Xóa</button>
                       ` : ""}
                     </div>
                   </td>
@@ -882,22 +1149,32 @@ function renderList() {
         ${filteredProducts.map(p => {
           const firstImg = getFirstImage(p.id);
           const cnt = countImages(p.id);
+          const hasHl = !!(p.highlights && p.highlights.trim());
           return `
             <div class="card">
               <div class="card-img" onclick="openModal(${p.id})">
                 ${firstImg
-                  ? `<img src="${firstImg}" alt="${p.code}" loading="lazy" />`
+                  ? `<img src="${firstImg}" alt="${esc(p.code)}" loading="lazy" />`
                   : `<span class="thumb-placeholder" style="font-size:13px;">Chưa có ảnh${isAdmin ? "<br>(Bấm để thêm)" : ""}</span>`}
                 ${cnt > 0 ? `<span class="img-count" style="bottom:8px;right:8px;font-size:11px;">${cnt}/4 ảnh</span>` : ""}
               </div>
               <div class="card-body">
-                <div class="card-cat">${p.cat}</div>
-                <div class="card-title">${p.name}</div>
-                <div><span class="code-badge">${p.code}</span> ${p.color ? `<span style="font-size:12px;color:#6b7280;">Màu: ${p.color}</span>` : ""}</div>
-                <div class="card-prices">
-                  <div>-VAT: ${p.noVat || "-"}</div>
-                  <div class="vat">+VAT: ${p.vat ? p.vat + " đ" : "Liên hệ"}</div>
+                <div class="card-cat">${esc(p.cat)}</div>
+                <div class="card-title" onclick="openModal(${p.id})">
+                  ${esc(p.name)}
+                  ${hasHl ? `<span class="hl-dot">★</span>` : ""}
                 </div>
+                <div><span class="code-badge">${esc(p.code)}</span> ${p.color ? `<span style="font-size:12px;color:#6b7280;">Màu: ${esc(p.color)}</span>` : ""}</div>
+                <div class="card-prices">
+                  <div>-VAT: ${esc(p.noVat) || "-"}</div>
+                  <div class="vat">+VAT: ${p.vat ? esc(p.vat) + " đ" : "Liên hệ"}</div>
+                </div>
+                ${isAdmin ? `
+                  <div style="display:flex; gap:6px; margin-top:6px;">
+                    <button class="btn btn-sm btn-ghost" style="flex:1;justify-content:center;" onclick="openProductFormModal(${p.id})">Sửa SP</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Xóa</button>
+                  </div>
+                ` : ""}
               </div>
             </div>
           `;
@@ -908,10 +1185,11 @@ function renderList() {
 }
 
 // =========================================================================
-// 4. POPUP 1 ẢNH LỚN + 3 ẢNH NHỎ BÊN DƯỚI
+// 4. POPUP CHI TIẾT (1 ẢNH LỚN + 3 ẢNH NHỎ + ĐIỂM NỔI BẬT)
 // =========================================================================
 function openModal(productId) {
   activeProductId = productId;
+  isEditingHighlight = false;
   const g = getGallery(productId);
   const firstIdx = g.findIndex(Boolean);
   activeSlot = firstIdx >= 0 ? firstIdx : 0;
@@ -922,6 +1200,7 @@ function openModal(productId) {
 function closeModal() {
   document.getElementById("modalBackdrop").classList.remove("open");
   activeProductId = null;
+  isEditingHighlight = false;
 }
 
 function switchProduct(delta) {
@@ -940,8 +1219,10 @@ function renderModal() {
 
   document.getElementById("mTitle").textContent = p.name;
   document.getElementById("mMeta").textContent = `STT #${p.id} • Danh mục: ${p.cat} • Mã: ${p.code}${p.color ? " • Màu: " + p.color : ""}`;
-  document.getElementById("mPrices").innerHTML = `Giá -VAT: ${p.noVat || "-"} &nbsp;|&nbsp; Giá +VAT 8%: <strong>${p.vat ? p.vat + " đ" : "Liên hệ"}</strong>`;
+  document.getElementById("mPrices").innerHTML = `Giá -VAT: ${esc(p.noVat) || "-"} &nbsp;|&nbsp; Giá +VAT 8%: <strong>${p.vat ? esc(p.vat) + " đ" : "Liên hệ"}</strong>`;
   document.getElementById("slotCounter").textContent = `Đã có ${cnt}/4 ảnh`;
+  document.getElementById("modalEditProdBtn").style.display = isAdmin ? "inline-flex" : "none";
+  document.getElementById("modalDeleteBtn").style.display = isAdmin ? "inline-flex" : "none";
 
   const stage = document.getElementById("stageArea");
   if (mainImg) {
@@ -955,7 +1236,7 @@ function renderModal() {
         </div>
       ` : ""}
       <button class="nav-arrow nav-prev" onclick="cycleSlot(-1)" title="Ảnh trước">&lsaquo;</button>
-      <img src="${mainImg}" alt="${p.name}" onclick="this.classList.toggle('zoomed')" title="Bấm để phóng to / thu nhỏ" />
+      <img src="${mainImg}" alt="${esc(p.name)}" onclick="this.classList.toggle('zoomed')" title="Bấm để phóng to / thu nhỏ" />
       <button class="nav-arrow nav-next" onclick="cycleSlot(1)" title="Ảnh sau">&rsaquo;</button>
     `;
   } else {
@@ -974,8 +1255,7 @@ function renderModal() {
   }
 
   const otherSlots = [0, 1, 2, 3].filter(s => s !== activeSlot);
-  const thumbWrap = document.getElementById("thumbOptions");
-  thumbWrap.innerHTML = otherSlots.map(slotIdx => {
+  document.getElementById("thumbOptions").innerHTML = otherSlots.map(slotIdx => {
     const img = g[slotIdx];
     if (img) {
       return `
@@ -1005,13 +1285,69 @@ function renderModal() {
       `;
     }
   }).join("");
+
+  renderHighlightSection();
+}
+
+function renderHighlightSection() {
+  const p = PRODUCTS.find(x => x.id === activeProductId);
+  const container = document.getElementById("highlightContainer");
+  if (!p || !container) return;
+
+  const lines = (p.highlights || "")
+    .split(/\r?\n/)
+    .map(l => l.replace(/^[-*•✓]+\s*/, "").trim())
+    .filter(Boolean);
+
+  if (!isAdmin && lines.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  if (isAdmin && isEditingHighlight) {
+    container.innerHTML = `
+      <div class="highlight-box">
+        <div class="highlight-header">
+          <h3>★ Chỉnh sửa điểm nổi bật (Highlight)</h3>
+        </div>
+        <div class="highlight-editor">
+          <textarea id="highlightTextarea" placeholder="Nhập mỗi điểm nổi bật trên 1 dòng, ví dụ:&#10;Công nghệ cao tần IH giúp cơm chín đều&#10;Lòng nồi phủ gốm chống dính siêu bền&#10;Xuất xứ Nhật Bản, bảo hành chính hãng 12 tháng">${esc(p.highlights)}</textarea>
+          <div class="highlight-editor-actions">
+            <span class="highlight-hint">Mẹo: Xuống dòng để tự động tách thành từng ý nổi bật</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm btn-ghost" onclick="cancelEditHighlight()">Hủy</button>
+              <button class="btn btn-sm btn-primary" id="saveHighlightBtn" onclick="saveHighlight(${p.id})">Lưu mô tả</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="highlight-box">
+      <div class="highlight-header">
+        <h3>★ Điểm nổi bật của sản phẩm</h3>
+        ${isAdmin ? `
+          <button class="btn btn-sm btn-ghost" onclick="startEditHighlight()">
+            ${lines.length > 0 ? "Sửa mô tả" : "+ Thêm mô tả nổi bật"}
+          </button>
+        ` : ""}
+      </div>
+      ${lines.length > 0
+        ? `<ul class="highlight-list">${lines.map(line => `<li>${esc(line)}</li>`).join("")}</ul>`
+        : `<p class="highlight-empty">Chưa có nội dung mô tả nổi bật. Bấm "+ Thêm mô tả nổi bật" để cập nhật cho khách xem.</p>`
+      }
+    </div>
+  `;
 }
 
 function selectSlot(slotIdx) { activeSlot = slotIdx; renderModal(); }
 function cycleSlot(delta) { activeSlot = (activeSlot + delta + 4) % 4; renderModal(); }
 
 // =========================================================================
-// 5. THAO TÁC THÊM / SỬA / XÓA ẢNH (ADMIN)
+// 5. THAO TÁC ẢNH (ADMIN)
 // =========================================================================
 function triggerUploadSlot(productId, slot) {
   if (!isAdmin) return openLoginModal();
@@ -1104,6 +1440,7 @@ document.getElementById("bulkImageInput").addEventListener("change", async e => 
 });
 
 document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
   if (!activeProductId) return;
   if (e.key === "Escape") closeModal();
   if (e.key === "ArrowLeft") cycleSlot(-1);
@@ -1116,9 +1453,8 @@ document.addEventListener("keydown", e => {
 });
 
 (async function init() {
-  initCategories();
   await checkAuthSession();
-  await loadAllGalleries();
+  await loadAllData();
   applyFilter();
 })();
 </script>
