@@ -201,7 +201,14 @@
       background: #f3f4f6; font-size: 20px; cursor: pointer; color: #374151; flex-shrink: 0;
     }
     .close-btn:hover { background: #e5e7eb; }
-    .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
 
     /* Forms */
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -306,10 +313,11 @@
     .highlight-hint { font-size: 12px; color: var(--muted); }
 
     /* Tài liệu & Video hướng dẫn sử dụng */
-    .docs-box {
+   .docs-box {
       background: #fff; border: 1px solid var(--border);
       border-radius: 10px; padding: 14px 16px;
       display: flex; flex-direction: column; gap: 12px;
+      width: 100%; max-width: 100%; min-width: 0; flex-shrink: 0;
     }
     .docs-title {
       font-size: 14px; font-weight: 700; color: var(--text);
@@ -318,18 +326,36 @@
     .doc-row {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      width: 100%; max-width: 100%; min-width: 0; overflow: hidden;
     }
-    .doc-info { display: flex; flex-direction: column; gap: 2px; }
+    .doc-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .doc-info strong { font-size: 13.5px; color: var(--text); }
     .doc-info span { font-size: 12px; color: var(--muted); }
     .doc-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
+    /* Khóa cứng khung video 16:9 chuẩn trên mọi điện thoại (iOS & Android) */
     .video-embed-wrap {
-      width: 100%; border-radius: 8px; overflow: hidden; background: #000;
-      aspect-ratio: 16 / 9; margin-top: 4px;
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      height: 0;
+      padding-top: 56.25%;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #000;
+      margin-top: 6px;
+      flex-shrink: 0;
     }
-    .video-embed-wrap iframe, .video-embed-wrap video {
-      width: 100%; height: 100%; border: none; display: block;
+    .video-embed-wrap iframe,
+    .video-embed-wrap video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      border: 0;
+      display: block;
     }
 
     .modal-footer {
