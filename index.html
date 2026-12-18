@@ -936,6 +936,15 @@ const RAW_PRODUCTS = [
   [115,"Bình thủy chứa","Bình thủy chứa PWO-A200 WW","PWO-A200","WW","1,750,000","1,890,000"]
 ];
 
+// Ảnh mặc định lấy từ file "DANH SÁCH SẢN PHẨM CÓ HÌNH" (thư mục images/products, tên file = MÃ_MÀU).
+// Chỉ dùng khi sản phẩm chưa từng có ảnh trên Supabase; Admin đổi/xóa ảnh như bình thường.
+const LOCAL_IMAGE_KEYS = new Set(["COKB40W", "JAXS10W_C", "JAXS18W_C", "JBVS10W_C", "JBVS18W_C", "JFM390P_XS", "JFM570P_XS", "JKTF10W_SK", "JKTF18W_SK", "JNOB36W_XS", "JNP1000_FK", "JNP1000_FL", "JNP1800_FK", "JNP1800_FL", "JNP1800_TN", "JNP1803_FF", "JNP1803_NA", "JNVA10V18V_K", "JNVA10V18V_W", "JPCW10W_KM", "JPCW18W_KM", "JPDA06W_WE", "JPFA55W_K", "JPFA55W_W", "JPMH18V_K", "JPVH10W_KV", "JPVH18W_KV", "JPWG10W_HD", "JPWG18W_HD", "JPWH10V_KV", "JPWH18V_KV", "LWUB200_SE", "LWUF200_SE", "LXBA100_XC", "MAAA222_XS", "MAAA302_XS", "MAAA402_XS", "MCJK050_GZ", "MCJK050_YE", "MCJK075_HC", "MCJK075_WZ", "MCSA501_AS", "MCSA501_WS", "MCTA351_CT", "MCTA351_WT", "MCTA501_AT", "MCTA501_HT", "MCTA601_GT", "MCTA601_WU", "MCZG040_AN", "MCZG040_GS", "MCZG040_VZ", "MCZG060_KC", "MCZG060_VZ", "MCZG060_WZ", "MCZG080_AG", "MCZG080_KC", "MCZG080_TE", "MEDA050_GD", "MEDA050_VD", "MEDA050_WD", "MEDA080_GD", "MEDA080_VD", "MEDA080_WD", "MKLW040_AL", "MKLW040_TL", "MKLW040_WK", "MKLW050_AL", "MKLW050_TL", "MKLW075_AL", "MKLW075_TL", "MKLW075_WK", "MKRW035_AR", "MKRW035_PR", "MKRW035_WR", "MKRW050_AR", "MKRW050_CR", "MKRW050_GR", "MKRW050_KR", "MKRW050_PR", "MKRW050_WR", "MKRW060_CR", "MKRW060_GR", "MKRW060_KR", "MTAH100_HH", "MTAH100_PH", "MTAH100_WH", "MTAH120_HH", "MTAH120_PH", "MTAH120_WH", "MTAH150_HH", "MTAH150_PH", "MTAH150_WH", "MTAJ050_AH", "MTAJ050_KZ", "MTAJ050_PI", "MTAJ050_WH", "MTAJ080_AH", "MTAJ080_KZ", "MTAJ080_PI", "MTAJ080_WH", "PDRC30W_W", "PDRC40W_W", "PDUA40W_K", "PDUA50W_K", "PIMJ30W_K", "PIMJ30W_W", "PWOA120_AC", "PWOA120_WW", "PWOA160_AC", "PWOA160_HD", "PWOA160_WW", "PWOA200_HD", "PWOA200_WW", "SLBA10W_KO"]);
+function localImageUrl(p) {
+  const key = alnum(p.color) ? alnum(p.code) + "_" + alnum(p.color) : alnum(p.code);
+  if (!LOCAL_IMAGE_KEYS.has(key)) return null;
+  try { return new URL("images/products/" + key + ".jpg", location.href).href; } catch { return null; }
+}
+
 // =========================================================================
 // 2. TIỆN ÍCH CHUNG
 // =========================================================================
@@ -1322,6 +1331,7 @@ async function loadAllData() {
   });
 
   const problems = [];
+  const imageRowIds = new Set();
   if (!sb) {
     problems.push("không kết nối được Supabase");
   } else {
@@ -1337,6 +1347,7 @@ async function loadAllData() {
 
     if (imgRes.error) problems.push("ảnh sản phẩm");
     else (imgRes.data || []).forEach(row => {
+      imageRowIds.add(Number(row.product_id));
       if (Array.isArray(row.images)) {
         galleries[row.product_id] = [0, 1, 2, 3].map(i => row.images[i] || null);
       }
@@ -1370,6 +1381,12 @@ async function loadAllData() {
 
   PRODUCTS = Array.from(productMap.values()).sort((a, b) => a.id - b.id);
   DELETED_PRODUCTS.sort((a, b) => a.id - b.id);
+  // Sản phẩm chưa có dòng ảnh nào trên Supabase → hiện ảnh mặc định
+  [...PRODUCTS, ...DELETED_PRODUCTS].forEach(p => {
+    if (imageRowIds.has(p.id)) return;
+    const url = localImageUrl(p);
+    if (url) galleries[p.id] = [url, null, null, null];
+  });
   initCategories();
   dataReady = true;
 
