@@ -135,3 +135,8 @@ header{background:linear-gradient(112deg,#004989,#0764a9);padding:19px 22px;box-
  #compareDock{gap:4px;padding:8px;bottom:6px}#compareDock button{padding:6px;font-size:11px}
 }
 @media(max-width:390px){.brand img{width:61px}.lineItem .thumb-box{width:70px;height:80px}.sub-actions .btn{font-size:11px}.card .actions{gap:4px}.card .compareBtn{font-size:11px}}
+.manifest{max-height:35vh;overflow:auto;padding:6px 0;list-style:none;overflow-wrap:anywhere}
+.manifest li{display:flex;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.manifest b{min-width:124px}
+.manifest span{color:#964412}
+#panel summary{cursor:pointer;color:var(--primary)}

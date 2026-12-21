@@ -625,7 +625,7 @@
  </section>
 </div>
 <!-- Popup Chi tiết sản phẩm (Ảnh + Highlight + Sách HDSD & Video) -->
-<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title-group">
@@ -1990,6 +1990,7 @@ function openModal(productId, size) {
   }
   renderModal();
   document.getElementById("modalBody").scrollTop = 0;
+  document.querySelector("#modalBackdrop .close-btn").focus({preventScroll:true});
 }
 
 function closeModal() { requestClose("product"); }
@@ -2105,7 +2106,7 @@ function renderModal() {
 
 function renderHighlightSection() {
   const original=findProduct(activeProductId);
-  const p = isEditingHighlight ? original : shown(original);
+  const p = isEditingHighlight ? original : edition(shown(original),activeSize);
   const container = document.getElementById("highlightContainer");
   if (!p || !container) return;
   const lines = highlightLines(p);
@@ -2164,20 +2165,21 @@ function renderDocsSection() {
   const hasManual = !!manualUrl;
   const hasVideo = !!videoUrl;
 
-  if (!isAdmin && !hasManual && !hasVideo) {
+  const invalidManual = !hasManual && !!p.originalManual?.trim();
+  if (!isAdmin && !hasManual && !hasVideo && !invalidManual) {
     container.innerHTML = "";
     return;
   }
 
   let rowsHtml = "";
 
-  if (hasManual || isAdmin) {
+  if (hasManual || isAdmin || invalidManual) {
     const dlUrl = buildPdfDownloadUrl(manualUrl, p.code);
     rowsHtml += `
       <div class="doc-row">
         <div class="doc-info">
           <strong>📄 Sách hướng dẫn sử dụng (PDF)</strong>
-          <span>${hasManual ? (findProduct(p.id).manualUrl ? "Tài liệu chính hãng định dạng PDF" : "Tài liệu dùng chung theo mã") : "Chưa có file sách hướng dẫn"}</span>
+          <span>${hasManual ? (findProduct(p.id).manualUrl ? "Tài liệu chính hãng định dạng PDF" : "Tài liệu dùng chung theo mã") : invalidManual ? "Cần kiểm tra lại liên kết sách hướng dẫn." : "Chưa có file sách hướng dẫn"}</span>
         </div>
         <div class="doc-actions">
           ${hasManual ? `
@@ -2709,7 +2711,7 @@ async function exportExcel() {
   const rows = filteredProducts.map(shown).map(p => [
     p.id, p.cat, p.name, p.code, p.color,
     parsePrice(p.noVat) || "", parsePrice(p.vat) || "",
-    p.highlights, p.manualUrl, p.videoUrl, countImages(p.id)
+    p.highlights, p.originalManual || p.manualUrl, p.videoUrl, countImages(p.id)
   ]);
   const date = new Date().toISOString().slice(0, 10);
   const fileBase = "Tiger_SanPham_"+date;
@@ -2727,7 +2729,7 @@ async function exportExcel() {
   } catch (err) {
     // Dự phòng: xuất CSV (Excel vẫn mở được, giữ tiếng Việt)
     console.warn("Xuất .xlsx lỗi, chuyển sang CSV:", err);
-    const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csvCell = v => `"${String(v ?? "").replace(/^(?=\s*[=+@-])/,"'").replace(/"/g, '""')}"`;
     const csv = "\uFEFF" + [EXPORT_HEADERS, ...rows].map(r => r.map(csvCell).join(",")).join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
