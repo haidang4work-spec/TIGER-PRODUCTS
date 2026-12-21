@@ -133,6 +133,7 @@ function dashboard(){
   if(!isAdmin)return;
   const opts={all:"Tất cả dòng",...segments};
   panel("Tổng quan nội dung",`<p>${new Set(PRODUCTS.map(p=>p.code)).size} mã sản phẩm trong ${categoryKeys().length} danh mục. Chọn một ô để xem các dòng tương ứng.</p>
+    ${metaReady?"":"<p role='alert'>Chưa tải được cấu hình bổ sung. Hãy tải lại trước khi chỉnh thông số, danh mục hoặc tài liệu dùng chung.</p>"}
     <div class="metricGrid">${Object.entries(opts).map(([key,label])=>`<button onclick="closePanel();resetFilters();chooseScope('${key}')"><strong>${PRODUCTS.filter(p=>inSegment(p,key)).length}</strong>${esc(label)}</button>`).join("")}</div>
     <p>Đã loại các mục được đánh dấu không áp dụng khỏi thống kê thiếu nội dung. Chỉnh trong mục Thông số và màu.</p>
     <div class="actions">${plain("Danh mục và ngày áp dụng","categoriesPanel()")}${plain("Lịch sử và hoàn tác","historyPanel()")}${plain("Sao lưu JSON","backup()")}</div>`);
@@ -185,7 +186,8 @@ function drawCategories(){
   panel("Danh mục và bảng giá",`<label>Ngày áp dụng bảng giá <input type="date" id="validFrom" value="${esc(categoryDate)}" onchange="categoryDate=this.value"></label>
    <p>Tên hiển thị có thể thay đổi. Mã danh mục gốc và liên kết cũ vẫn được giữ.</p>
    <div id="categoryRows">${categoryDraft.map((c,i)=>`<div class="actions"><input aria-label="Tên danh mục ${i+1}" value="${esc(c.name)}" oninput="categoryDraft[${i}].name=this.value.trim()">
-   ${plain("↑","reorder("+i+",-1)")+plain("↓","reorder("+i+",1)")} <small>${esc(c.key)}</small></div>`).join('')}</div>
+   ${plain("↑","reorder("+i+",-1)")+plain("↓","reorder("+i+",1)")} <small>${esc(c.key)}</small>
+   ${[...PRODUCTS,...DELETED_PRODUCTS].some(p=>p.cat===c.key)?"":plain("Bỏ danh mục trống","categoryDraft.splice("+i+",1);drawCategories()")}</div>`).join('')}</div>
    <div class="actions">${plain("Thêm danh mục","addCategory()")}${plain("Lưu thay đổi","saveCategories()","btn btn-primary")}</div>`);
   el('panel').scrollTop=pos;
 }
@@ -201,7 +203,7 @@ function addCategory(){
 function saveCategories(){
   changeMeta("Danh mục và bảng giá",next=>{
     const names=categoryDraft.map(c=>clean(c.name));
-    if(names.includes("")||new Set(names).size!==names.length)fail("Tên danh mục trống hoặc trùng.");
+    if(names.includes("")||new Set(names).size!==names.length||categoryDraft.some((c,i)=>categoryDraft.some((other,j)=>j!==i&&clean(other.key)===names[i])))fail("Tên danh mục trống hoặc trùng.");
     next.cats=categoryDraft;next.date=categoryDate;
   });
 }

@@ -19,9 +19,33 @@ function shown(p){
   const m=model(p),o={...p};
   const shared=findProduct(m.source);
   if(shared && shared.code===p.code && p.id!==shared.id){
-    for(let k of m.share||[])if(["manualUrl","videoUrl","highlights"].includes(k)&&!o[k])o[k]=shared[k];
+    for(let k of m.share||[])if(["manualUrl","videoUrl","highlights"].includes(k)&&!o[k]&&!variant(p).na?.includes(k))o[k]=shared[k];
   }
   return o;
+}
+// These two sizes have one legacy product ID per colour. Never send a display ID to Supabase.
+const combined=p=>p?.code==="JNV-A10V/18V";
+const familyCode=n=>"JNV-A"+n+"V";
+let activeSize=0;
+function requestedSize(p){
+  if(!combined(p))return 0;
+  const q=clean(el("searchInput").value);
+  for(const n of [10,18])if(alnum(q).includes(alnum(familyCode(n)))||q.split(" ").includes(n===10?"1000ml":"1800ml"))return n;
+  return 0;
+}
+function edition(p,n){
+  if(!combined(p)||![10,18].includes(n))return p;
+  return {...p,size:n,name:p.name.replace(p.code,familyCode(n))};
+}
+const viewCode=p=>p.size?familyCode(p.size):p.code;
+const viewItem=key=>{
+  const [id,size]=String(key).split("-");
+  return edition(shown(findProduct(Number(id))),Number(size));
+};
+function selectSize(n){
+  activeSize=n;
+  try{history.replaceState(history.state,"",location.pathname+location.search+productHash(activeProductId))}catch{}
+  renderFacts(shown(findProduct(activeProductId)));
 }
 function specs(p){
   const s={...references[p.code]?.spec};
@@ -31,6 +55,11 @@ function specs(p){
     s["JNV-A18V"]="1,8 L · 670 W · 3,1 kg";
   }
   Object.assign(s,model(p).spec||{});
+  if(combined(p)&&p.size){
+    const [capacity,power,weight]=s[viewCode(p)].split("·").map(x=>x.trim());
+    delete s["JNV-A10V"];delete s["JNV-A18V"];
+    Object.assign(s,{"Dung tích":capacity,"Công suất":power,"Khối lượng":weight});
+  }
   return Object.fromEntries(Object.entries(s).filter(([,v])=>v));
 }
 function colorInfo(p){
@@ -56,7 +85,7 @@ function matchProduct(row,q){
   if(packed&&/^[A-Z]{2,}/.test(packed)&&Object.keys(s).some(k=>alnum(k)===packed))return 5;
   if(packed&&code.startsWith(packed)&&!q.includes(' '))return 7;
   const name=clean([p.code,p.name,p.cat,catName(p.cat),colorText(p),code,code+alnum(p.color)].join(" "));
-  const keys=clean(Object.entries(s).flat().join(' '));
+  const keys=clean(Object.entries(s).flat().join(' '))+(combined(p)?" jnva10v jnva18v":"");
   const words=q.split(" ");
   const hit=t=>words.every(w=>/\dml$/.test(w)?t.split(/[^a-z0-9]+/).includes(w):t.includes(w));
   if(hit(name))return 6;
@@ -94,7 +123,7 @@ function updateTabs(){
 function suggestions(){
   const box=el('suggestions'),field=el('searchInput');
   box.hidden=document.activeElement!==field||!field.value.trim()||!filteredProducts.length;
-  if(!box.hidden)box.innerHTML=filteredProducts.slice(0,5).map(p=>`<button onclick="openModal(${p.id})">${imgTag(getFirstImage(p.id),p.code)}<b>${esc(p.code)}</b> ${esc(colorText(p))}<small>${esc(specs(p)['Dung tích'])}</small></button>`).join('');
+  if(!box.hidden)box.innerHTML=filteredProducts.slice(0,5).map(p=>edition(p,requestedSize(p))).map(p=>`<button onclick="openModal(${p.id})">${imgTag(getFirstImage(p.id),p.code)}<b>${esc(viewCode(p))}</b> ${esc(colorText(p))}<small>${esc(specs(p)['Dung tích'])}</small></button>`).join('');
 }
 el('searchInput').addEventListener('focus',suggestions);
 el('searchInput').addEventListener('keydown',e=>{
@@ -113,30 +142,32 @@ function videoFor(id){
   if(!parseVideoEmbed(p.videoUrl))return window.open(safeUrl(p.videoUrl),"_blank","noopener,noreferrer");
   openModal(id);toggleVideoPlayer();el('docsContainer').scrollIntoView({block:"nearest"});
 }
-function itemButtons(id){
-  const isFav=favorites.includes(id),checked=compare.includes(id);
+function itemButtons(id,size=0){
+  const isFav=favorites.includes(id),key=size?id+"-"+size:id,checked=compare.includes(key);
+  const choose=combined(findProduct(id))&&!size;
   return `<div class="actions">
    ${plain(isFav?'♥':'♡','fav('+id+')','heart',`aria-label="Yêu thích" title="Yêu thích" aria-pressed="${isFav}"`)}
-   ${plain(checked?"✓ Đã chọn":"+ So sánh","pick("+id+")","compareBtn",`aria-pressed="${checked}"`)}
+   ${choose?plain("Chọn dung tích","openModal("+id+")","compareBtn"):plain(checked?"✓ Đã chọn":"+ So sánh","pick('"+key+"')","compareBtn",`aria-pressed="${checked}"`)}
    ${isAdmin?plain("Sửa","openProductFormModal("+id+")")+plain("Nhân bản","duplicate("+id+")"):""}</div>`;
 }
 function renderList(){
   if(!dataReady)return;
   const wrap=el("appContent");
-  compare=compare.filter(findProduct);dock();
+  compare=compare.filter(viewItem);dock();
   if(!filteredProducts.length){
     const msg=scope==="fav"&&!favorites.length?"Nhấn ♡ để lưu sản phẩm vào mục yêu thích.":scope==="recent"&&!recent.length?"Các sản phẩm vừa xem sẽ xuất hiện ở đây.":"Không tìm thấy sản phẩm phù hợp.";
     wrap.innerHTML=`<div class="empty-msg">${msg}<br><br>${plain("Xem tất cả","resetFilters()")}</div>`;return;
   }
   const grid=currentView==="grid", small=isCompact();
   const body=filteredProducts.map(shown).map(p=>{
+    p=edition(p,requestedSize(p));
     const id=p.id,n=countImages(id),cat=esc(catName(p.cat)),facts=specs(p);
-    const preview=[facts["Dung tích"],facts["Công nghệ"],facts["Công suất"]].filter(Boolean).join(" · ");
+    const preview=combined(p)&&!p.size?"JNV-A10V · 1 L  /  JNV-A18V · 1,8 L":[facts["Dung tích"],facts["Công nghệ"],facts["Công suất"]].filter(Boolean).join(" · ");
     const thumb=`<button class="${grid?"card-img":"thumb-box"}" aria-label="Xem ${esc(p.name)}" onclick="openModal(${id})">${imgTag(getFirstImage(id),p.code)||"Chưa có ảnh"}${n>1?'<span class="img-count">'+n+' ảnh</span>':''}</button>`;
     const name=plain(p.name,"openModal("+id+")",grid?"card-title":"prod-link");
     const prices=`<div class="vat">${p.vat?esc(p.vat)+" ₫":'Chưa cập nhật giá'}</div>`;
     const detail=`<div class="keySpecs">${esc(preview)}</div>`;
-    const actions=itemButtons(id),badges=renderBadges(p);
+    const actions=itemButtons(id,p.size),badges=renderBadges(p);
     if(grid||small)return `<article class="${grid?'card':'lineItem'}">${thumb}<div class="card-body"><div class="card-cat">${cat}</div>${name}
       <div class="sku">${codeBadge(p)} ${swatch(p)}</div>${detail}${badges}
       <div class="card-prices">${prices}${p.noVat?'<small>Trước VAT '+esc(p.noVat)+' ₫</small>':''}</div>${actions}</div></article>`;
@@ -149,6 +180,7 @@ function renderList(){
     </tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function pick(id){
+  if(!String(id).includes("-"))id=Number(id);
   if(compare.includes(id))compare=compare.filter(x=>x!==id);
   else if(compare.length===3)return showToast("Bạn có thể chọn tối đa 3 sản phẩm.","error");
   else compare.push(id);
@@ -156,7 +188,7 @@ function pick(id){
 }
 function dock(){
   el("compareDock").hidden=!compare.length;
-  el('compareDock').innerHTML=compare.map(id=>{const p=findProduct(id);return plain(p.code+" "+p.color+" ×","pick("+id+")","removePick")}).join("")+
+  el('compareDock').innerHTML=compare.map(id=>{const p=viewItem(id);return plain(viewCode(p)+" "+p.color+" ×","pick('"+id+"')","removePick")}).join("")+
     plain("So sánh ("+compare.length+"/3)","compareNow()","btn btn-primary",compare.length<2?"disabled":"");
 }
 function panel(title,body){
@@ -169,14 +201,14 @@ function panel(title,body){
 }
 function closePanel(){requestClose("panel")}
 function compareNow(){
-  const pp=compare.map(findProduct).filter(Boolean).map(shown);
+  const pp=compare.map(viewItem).filter(Boolean);
   if(pp.length<2)return;
   const arr=pp.map(specs),keys=[...new Set(arr.flatMap(s=>Object.keys(s)))];
   function line(title,values,html=false){
-    return `<tr class="${new Set(values).size>1&&!html?'diff':''}"><th>${esc(title)}</th>${values.map(v=>'<td>'+(html?v:esc(v)||'—')+'</td>').join('')}</tr>`;
+    return `<tr class="${new Set(values).size>1?'diff':''}"><th>${esc(title)}</th>${values.map(v=>'<td>'+(html?v:esc(v)||'—')+'</td>').join('')}</tr>`;
   }
   panel("So sánh sản phẩm",`<label><input type="checkbox" onchange="el('comparison').classList.toggle('different',this.checked)"> Chỉ hiện khác biệt</label>
-    <div class="scrollTable"><table id="comparison"><thead><tr><th>Thông tin</th>${pp.map(p=>`<th>${imgTag(getFirstImage(p.id),p.code)}${esc(p.code)} · ${esc(p.color)}</th>`).join('')}</tr></thead><tbody>
+    <div class="scrollTable"><table id="comparison"><thead><tr><th>Thông tin</th>${pp.map(p=>`<th>${imgTag(getFirstImage(p.id),viewCode(p))}${esc(viewCode(p))} · ${esc(p.color)}</th>`).join('')}</tr></thead><tbody>
     ${line("Danh mục",pp.map(p=>catName(p.cat)))}${line("Màu",pp.map(colorText))}
     ${keys.map(k=>line(k,arr.map(s=>s[k]))).join("")}
     ${line("Điểm nổi bật",pp.map(p=>highlightLines(p).join("\n")))}
@@ -189,23 +221,26 @@ function shortVideo(url){
   return m?"https://youtu.be/"+m[1]:url;
 }
 function copyBrief(){
-  const p=shown(findProduct(activeProductId));
+  const p=edition(shown(findProduct(activeProductId)),activeSize);
   copyText([p.name,Object.values(specs(p)).slice(0,3).join(" · "),location.origin+location.pathname+productHash(p.id)].filter(Boolean).join("\n"),"Đã sao chép bản ngắn");
 }
 function renderFacts(p){
+  p=edition(p,activeSize);
+  el("mTitle").textContent=p.name;
   const idx=filteredProducts.findIndex(x=>x.id===p.id),n=filteredProducts.length;
-  el("mMeta").textContent=(idx>=0?(idx+1)+"/"+n+" · ":"")+catName(p.cat)+" · "+p.code+" · "+colorText(p);
+  el("mMeta").textContent=(idx>=0?(idx+1)+"/"+n+" · ":"")+catName(p.cat)+" · "+viewCode(p)+" · "+colorText(p);
   el("previous").hidden=el("following").hidden=n<2;
   el("mPrices").textContent=priceLabelText();
   const family=PRODUCTS.filter(x=>x.code===p.code);
   const colors=family.length>1?`<div class="actions">${family.map(x=>`<button class="choice" aria-pressed="${x.id===p.id}" onclick="openModal(${x.id})">${swatch(x)}</button>`).join("")}</div>`:"";
+  const sizes=combined(p)?'<div class="actions">'+[10,18].map(n=>plain(familyCode(n)+(n===10?" · 1 L":" · 1,8 L"),"selectSize("+n+")","choice",'aria-pressed="'+(n===p.size)+'"')).join("")+'</div><small>Ảnh và nội dung gốc của nhóm JNV-A10V/18V theo màu đã chọn.</small>':"";
   const facts=Object.entries(specs(p)),ref=references[p.code]?.source;
   el("factBox").innerHTML=`<div class="mainPrice">${p.vat?esc(p.vat)+" ₫ <small>đã gồm VAT 8%</small>":"Chưa cập nhật giá"}</div>
-    ${p.noVat?'<small>Trước VAT '+esc(p.noVat)+' ₫</small>':''}${colors}
+    ${p.noVat?'<small>Trước VAT '+esc(p.noVat)+' ₫</small>':''}${colors}${sizes}
     ${facts.length?'<dl>'+facts.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl>':''}
     ${ref?outLink(ref,"Thông số từ Tiger ↗","textBtn"):""}
     ${isAdmin?`<div class="actions">${plain("Thông số và màu","editModel("+p.id+")")}${plain("Tài liệu dùng chung","sharing("+p.id+")")}</div>`:""}`;
-  el("photoBar").innerHTML=itemButtons(p.id)+(countImages(p.id)?plain("Tải ảnh","oneImage("+p.id+",activeSlot)"):"");
+  el("photoBar").innerHTML=itemButtons(p.id,p.size)+(countImages(p.id)?plain("Tải ảnh","oneImage("+p.id+",activeSlot)"):"")+(compare.length>1?plain("So sánh ngay","compareNow()","btn btn-primary btn-sm"):"");
 }
 
 function downloadBlob(blob,name){

@@ -1230,7 +1230,7 @@ if (sb) {
     if (was === isAdmin) return;
     setTimeout(() => {
       renderToolbar();
-      if (dataReady) renderList();
+      if (dataReady) applyFilter();
       if (activeProductId) renderModal();
       if (was && !isAdmin && !manualLogout) {
         showToast("Phiên đăng nhập Admin đã hết hạn.", "error", { label: "Đăng nhập lại", fn: openLoginModal });
@@ -1500,7 +1500,7 @@ document.getElementById("fVat").addEventListener("input", e => {
 });
 ["fNoVat", "fVat"].forEach(id => {
   document.getElementById(id).addEventListener("blur", e => {
-    e.target.value = formatPriceInput(e.target.value);
+    if(validAmount(e.target.value))e.target.value = formatPriceInput(e.target.value);
   });
 });
 
@@ -1511,6 +1511,7 @@ async function handleSaveProductForm(e) {
   const targetId = isEdit ? editingProductId : (maxProductId + 1);
   const old = isEdit ? findProduct(targetId) : null;
 
+  if(["fNoVat","fVat"].some(id=>!validAmount(el(id).value)))return showToast("Hãy nhập số tiền nguyên dương hoặc để trống.","error");
   const prodObj = buildProductObj({
     id: targetId,
     cat: document.getElementById("fCat").value.trim(),
@@ -1693,10 +1694,10 @@ document.getElementById("manualPdfInput").addEventListener("change", async e => 
 
   showToast("Đang tải file PDF lên...", "", null, 60000);
   try {
-    const filePath = `sp-${productId}/manual-${Date.now()}.pdf`;
+    const filePath = `sp-${productId}/manual-${Date.now()}-${crypto.randomUUID()}.pdf`;
     const { error: uploadErr } = await sb.storage
       .from("product-manuals")
-      .upload(filePath, file, { upsert: true, contentType: "application/pdf" });
+      .upload(filePath, file, { upsert: false, contentType: "application/pdf" });
     if (uploadErr) throw uploadErr;
     const { data: { publicUrl } } = sb.storage.from("product-manuals").getPublicUrl(filePath);
     await updateProductField(productId, { manualUrl: publicUrl }, "Đã lưu Sách hướng dẫn (PDF)!", "Lưu PDF");
@@ -1778,11 +1779,11 @@ async function saveGalleryToDB(productId) {
 async function uploadImageToSupabase(productId, slot, file) {
   const compressed = await compressImage(file);
   const ext = compressed.type === "image/webp" ? "webp" : ((file.name || "").split(".").pop().toLowerCase() || "jpg");
-  const filePath = `sp-${productId}/slot-${slot}-${Date.now()}.${ext}`;
+  const filePath = `sp-${productId}/slot-${slot}-${Date.now()}-${crypto.randomUUID()}.${ext}`;
 
   const { error: uploadErr } = await sb.storage
     .from("product-photos")
-    .upload(filePath, compressed, { upsert: true, contentType: compressed.type || "image/jpeg" });
+    .upload(filePath, compressed, { upsert: false, contentType: compressed.type || "image/jpeg" });
   if (uploadErr) throw uploadErr;
 
   const { data: { publicUrl } } = sb.storage.from("product-photos").getPublicUrl(filePath);
@@ -1956,7 +1957,7 @@ function sortHeader(col, label, extraClass = "") {
 }
 
 function codeBadge(p) {
-  return `<span class="code-badge copyable" title="Bấm để sao chép mã" data-code="${esc(p.code)}" onclick="event.stopPropagation(); copyCode(this)">${esc(p.code)}</span>`;
+  return `<span class="code-badge copyable" title="Bấm để sao chép mã" data-code="${esc(viewCode(p))}" onclick="event.stopPropagation(); copyCode(this)">${esc(viewCode(p))}</span>`;
 }
 function copyCode(el) {
   const code = el.dataset.code || "";
@@ -1967,10 +1968,12 @@ function imgTag(src, alt) {
   return s ? `<img src="${esc(s)}" alt="${esc(alt)}" loading="lazy" />` : "";
 }
 
-function productHash(id) { return "#sp-" + id; }
+function productHash(id) { return "#sp-" + id + (activeSize && combined(findProduct(id)) ? "-"+activeSize : ""); }
 
-function openModal(productId) {
-  if (!findProduct(productId)) return;
+function openModal(productId, size) {
+  const target=findProduct(productId);
+  if (!target) return;
+  activeSize=!combined(target)?0:size||(combined(findProduct(activeProductId))&&activeSize)||requestedSize(target)||10;
   activeProductId = productId;
   remember(productId);
   isEditingHighlight = false;
@@ -2101,7 +2104,8 @@ function renderModal() {
 }
 
 function renderHighlightSection() {
-  const p = shown(findProduct(activeProductId));
+  const original=findProduct(activeProductId);
+  const p = isEditingHighlight ? original : shown(original);
   const container = document.getElementById("highlightContainer");
   if (!p || !container) return;
   const lines = highlightLines(p);
@@ -2173,7 +2177,7 @@ function renderDocsSection() {
       <div class="doc-row">
         <div class="doc-info">
           <strong>📄 Sách hướng dẫn sử dụng (PDF)</strong>
-          <span>${hasManual ? "Tài liệu chính hãng định dạng PDF" : "Chưa có file sách hướng dẫn"}</span>
+          <span>${hasManual ? (findProduct(p.id).manualUrl ? "Tài liệu chính hãng định dạng PDF" : "Tài liệu dùng chung theo mã") : "Chưa có file sách hướng dẫn"}</span>
         </div>
         <div class="doc-actions">
           ${hasManual ? `
@@ -2181,9 +2185,9 @@ function renderDocsSection() {
             <a class="btn btn-sm btn-ghost" href="${esc(dlUrl)}" target="_blank" rel="noopener" download>⬇ Tải về</a>
           ` : ""}
           ${isAdmin ? `
-            <button class="btn btn-sm btn-success" onclick="triggerUploadManualPdf(${p.id})">${hasManual ? "Đổi PDF" : "+ Tải PDF"}</button>
+            <button class="btn btn-sm btn-success" onclick="triggerUploadManualPdf(${p.id})">${findProduct(p.id).manualUrl ? "Đổi PDF" : "+ Tải PDF"}</button>
             <button class="btn btn-sm btn-ghost" onclick="editManualUrlPrompt(${p.id})">Dán link</button>
-            ${hasManual ? `<button class="btn btn-sm btn-danger" onclick="deleteManual(${p.id})">Xóa</button>` : ""}
+            ${findProduct(p.id).manualUrl ? `<button class="btn btn-sm btn-danger" onclick="deleteManual(${p.id})">Xóa</button>` : ""}
           ` : ""}
         </div>
       </div>
@@ -2212,7 +2216,7 @@ function renderDocsSection() {
             ` : ""}
             ${isAdmin ? `
               <button class="btn btn-sm btn-primary" onclick="editVideoUrlPrompt(${p.id})">${hasVideo ? "Sửa link" : "+ Thêm link video"}</button>
-              ${hasVideo ? `<button class="btn btn-sm btn-danger" onclick="deleteVideo(${p.id})">Xóa</button>` : ""}
+              ${findProduct(p.id).videoUrl ? `<button class="btn btn-sm btn-danger" onclick="deleteVideo(${p.id})">Xóa</button>` : ""}
             ` : ""}
           </div>
         </div>
@@ -2247,7 +2251,7 @@ function cycleSlot(delta) {
 
 // --- SAO CHÉP THÔNG TIN & LINK SẢN PHẨM ---
 function buildShareText(p) {
-  const lines = [p.name, `Mã SP: ${p.code}${p.color ? " | Màu: " + p.color : ""}`];
+  const lines = [p.name, `Mã SP: ${viewCode(p)}${p.color ? " | Màu: " + p.color : ""}`];
   if (p.vat) {
     lines.push(`Giá: ${p.vat} đ (đã gồm VAT 8%)`);
     if (p.noVat) lines.push(`Giá chưa VAT: ${p.noVat} đ`);
@@ -2267,7 +2271,7 @@ function buildShareText(p) {
 }
 function copyProductInfo(productId) {
   const p = shown(findProduct(productId));
-  if (p) copyText(buildShareText(p), "Đã sao chép thông tin sản phẩm — dán vào Zalo/Email để gửi");
+  if (p) copyText(buildShareText(edition(p,activeSize)), "Đã sao chép thông tin sản phẩm — dán vào Zalo/Email để gửi");
 }
 function copyProductLink(productId) {
   const url = location.origin + location.pathname + productHash(productId);
@@ -2651,9 +2655,9 @@ function renderBulk() {
   // Gán giá trị đã chọn cho từng ô chọn
   document.querySelectorAll("#bulkBody select").forEach((sel, i) => { sel.value = bulkItems[i].productId || ""; });
 
-  const allDone = bulkItems.length && bulkItems.every(it => it.result || !it.productId);
+  const allDone = bulkItems.length && bulkItems.every(it => it.result || it.status==="skip");
   document.getElementById("bulkFooter").innerHTML = `
-    <span class="note">${allDone ? "Đã xử lý xong." : `Sẵn sàng tải <b>${ready}</b> ảnh.`}</span>
+    <span class="note">${allDone ? "Đã xử lý xong." : ready ? `Sẵn sàng tải <b>${ready}</b> ảnh.` : "Chưa có ảnh sẵn sàng. Kiểm tra mã và màu."}</span>
     <div class="footer-actions">
       <button class="btn btn-ghost" onclick="closeBulkModal()">${allDone ? "Đóng" : "Hủy"}</button>
       ${allDone ? "" : `<button class="btn btn-primary" id="bulkStartBtn" onclick="startBulkUpload()" ${ready && !bulkRunning ? "" : "disabled"}>Tải lên ${ready} ảnh</button>`}
@@ -2889,7 +2893,9 @@ function renderImport() {
       <td>${esc(c.product.name)} ${c.restore ? `<span class="st st-info">Khôi phục SP đã xóa</span>` : ""}</td>
       <td>${c.diffs.map(([f, o, n]) => `${f}: <span class="old">${esc(o)}</span> → <span class="new">${esc(n)}</span>`).join("<br>") || "—"}</td>
     </tr>
-  `).join("");
+  `);
+  const rowsByRestore=restore=>changeRows.filter((row,index)=>!!pl.changes[index].restore===restore).join("");
+  const restoreRows=rowsByRestore(true);
   const addRows = pl.added.map((a, i) => `
     <tr>
       <td><input type="checkbox" ${a.checked ? "checked" : ""} onchange="importToggle('added', ${i}, this.checked)" /></td>
@@ -2913,7 +2919,7 @@ function renderImport() {
       <div class="data-table-wrap">
         <table class="data-table">
           <thead><tr><th></th><th>STT</th><th>Mã / Màu</th><th>Sản phẩm</th><th>Thay đổi</th></tr></thead>
-          <tbody>${changeRows}${addRows}</tbody>
+          <tbody>${rowsByRestore(false)}${restoreRows?'<tr><th colspan="5">Khôi phục sản phẩm đã ẩn · Chỉ chọn khi đã xác nhận</th></tr>'+restoreRows:""}${addRows?'<tr><th colspan="5">Thêm sản phẩm mới · Kiểm tra mã và màu</th></tr>'+addRows:""}</tbody>
         </table>
       </div>
     ` : `<div class="empty-msg">Không có thay đổi nào so với dữ liệu hiện tại.</div>`}
@@ -3040,11 +3046,11 @@ document.getElementById("searchClear").addEventListener("click", () => {
 
 // Mở popup sản phẩm từ link dạng ...#sp-14
 function openFromHash() {
-  const m = location.hash.match(/^#sp-(\d+)$/);
+  const m = location.hash.match(/^#sp-(\d+)(?:-(10|18))?$/);
   if (!m || !dataReady) return;
   const id = Number(m[1]);
   try { history.replaceState({ tigerDepth: 0 }, "", location.pathname + location.search); } catch {}
-  if (findProduct(id)) openModal(id);
+  if (findProduct(id)) openModal(id,Number(m[2]));
   else showToast(`Không tìm thấy sản phẩm #${id} (có thể đã bị xóa).`, "error");
 }
 
