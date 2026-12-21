@@ -6,7 +6,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="icon" type="image/png" href="favicon.png?v=2" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
-  <title>Danh Sách Sản Phẩm Tiger</title>
+  <title>Thư viện sản phẩm | Tiger Việt Nam</title>
   <style>
     :root {
       --primary: #0b5394;
@@ -534,14 +534,15 @@
       .hide-mobile { display: none; }
     }
   </style>
+<link rel="stylesheet" href="library.css">
 </head>
 <body>
 
 <header>
   <div class="header-top">
     <div class="brand">
-      <h1>DANH SÁCH SẢN PHẨM TIGER</h1>
-      <p>Tiger Marketing Việt Nam <span class="price-label" id="priceLabel"></span></p>
+      <img src="tiger-logo.png" alt="TIGER"><div><h1>Thư viện sản phẩm</h1>
+      <p>Tiger Marketing Việt Nam <span class="price-label" id="priceLabel"></span></p></div>
     </div>
     <div class="toolbar-actions" id="toolbarActions"></div>
   </div>
@@ -553,8 +554,8 @@
     <div class="filter-panel">
       <div class="search-row">
         <div class="search-box">
-          <input type="search" id="searchInput" placeholder="Tìm tên SP, mã SP, màu sắc, điểm nổi bật..." autocomplete="off" />
-          <button type="button" class="search-clear" id="searchClear" title="Xóa nội dung tìm kiếm" aria-label="Xóa tìm kiếm">&times;</button>
+          <input type="search" id="searchInput" placeholder="Tìm mã, tên, dung tích, công nghệ…" aria-label="Tìm sản phẩm" autocomplete="off" />
+          <div id="suggestions" hidden></div><button type="button" class="search-clear" id="searchClear" title="Xóa nội dung tìm kiếm" aria-label="Xóa tìm kiếm">&times;</button>
         </div>
         <button type="button" class="btn btn-primary mobile-filter-btn" id="mobileFilterBtn" onclick="toggleMobileFilters()">
           Bộ lọc <span class="filter-badge" id="filterCountBadge">0</span>
@@ -562,8 +563,8 @@
       </div>
 
       <div class="filter-dropdowns" id="filterDropdowns">
-        <select id="categoryFilter"><option value="">Tất cả danh mục</option></select>
-        <select id="priceFilter">
+        <select aria-label="Danh mục" id="categoryFilter"><option value="">Tất cả danh mục</option></select>
+        <select aria-label="Khoảng giá" id="priceFilter">
           <option value="">Tất cả mức giá (+VAT)</option>
           <option value="0-1000000">Dưới 1 triệu</option>
           <option value="1000000-3000000">Từ 1 – dưới 3 triệu</option>
@@ -572,12 +573,12 @@
           <option value="10000000-999999999999">Từ 10 triệu trở lên</option>
           <option value="no-price">Chưa có giá</option>
         </select>
-        <select id="imageFilter">
+        <select aria-label="Trạng thái ảnh" id="imageFilter" hidden>
           <option value="">Trạng thái ảnh: Tất cả</option>
           <option value="has">Đã có ảnh</option>
           <option value="missing">Chưa có ảnh</option>
         </select>
-        <select id="sortBy">
+        <select aria-label="Sắp xếp" id="sortBy">
           <option value="default">Sắp xếp: Mặc định (STT)</option>
           <option value="price-asc">Giá (+VAT): Thấp → Cao</option>
           <option value="price-desc">Giá (+VAT): Cao → Thấp</option>
@@ -600,10 +601,11 @@
   </div>
 </div>
 
+<div id="workspace" class="sub-bar-wrap"></div>
 <div class="sub-bar-wrap">
   <div class="sub-bar">
-    <span class="stats" id="statsText">Đang tải dữ liệu...</span>
-    <div class="sub-actions">
+    <span class="stats" aria-live="polite" id="statsText">Đang tải dữ liệu...</span>
+    <div class="sub-actions"><button class="btn btn-ghost btn-sm" onclick="assetPicker()">Tải tài liệu</button>
       <button class="btn btn-ghost btn-sm" onclick="exportExcel()" title="Tải danh sách đang hiển thị về file Excel">⬇ Xuất Excel</button>
       <div class="view-toggle">
         <button id="btnTable" class="active" onclick="setView('table')">Danh sách</button>
@@ -615,6 +617,13 @@
 
 <div class="container" id="appContent"><div class="empty-msg">Đang tải dữ liệu...</div></div>
 
+<div id="compareDock" hidden></div>
+<div id="panelWrap" class="modal-backdrop" onclick="if(event.target===this) closePanel()">
+ <section class="modal" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+  <div class="modal-header"><h2 id="panelTitle"></h2><button class="close-btn" aria-label="Đóng" onclick="closePanel()">×</button></div>
+  <div id="panel" class="modal-body"></div>
+ </section>
+</div>
 <!-- Popup Chi tiết sản phẩm (Ảnh + Highlight + Sách HDSD & Video) -->
 <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal">
@@ -627,7 +636,7 @@
     </div>
 
     <div class="modal-body" id="modalBody">
-      <div class="stage" id="stageArea"></div>
+      <div class="mediaPane"><div class="stage" id="stageArea"></div>
 
       <div class="sub-gallery-header" id="subGalleryHeader">
         <span id="subGalleryText"></span>
@@ -636,19 +645,20 @@
       <div class="thumb-options" id="thumbOptions"></div>
       <div class="admin-hint" id="adminDropHint"></div>
 
-      <div id="highlightContainer"></div>
-      <div id="docsContainer"></div>
+      <div id="photoBar"></div></div>
+      <div class="infoPane"><div id="factBox"></div><div id="highlightContainer"></div>
+      <div id="docsContainer"></div></div>
     </div>
 
     <div class="modal-footer">
       <div class="price-summary" id="mPrices"></div>
       <div class="footer-actions">
-        <button class="btn btn-success btn-sm" onclick="copyProductInfo(activeProductId)" title="Sao chép tên, mã, giá, điểm nổi bật để gửi khách">📋 Sao chép thông tin</button>
-        <button class="btn btn-ghost btn-sm" onclick="copyProductLink(activeProductId)" title="Sao chép link mở thẳng sản phẩm này">🔗 Link</button>
+        <button class="btn btn-success btn-sm" onclick="copyProductInfo(activeProductId)" title="Sao chép tên, mã, giá, điểm nổi bật để chia sẻ">Sao chép đủ</button>
+        <button class="btn btn-ghost btn-sm" onclick="copyProductLink(activeProductId)" title="Sao chép link mở thẳng sản phẩm này">Sao chép link</button><button class="btn btn-ghost btn-sm" onclick="copyBrief()">Bản ngắn</button>
         <button class="btn btn-primary btn-sm" id="modalEditProdBtn" style="display:none;" onclick="openProductFormModal(activeProductId)">Sửa thông tin</button>
         <button class="btn btn-danger btn-sm" id="modalDeleteBtn" style="display:none;" onclick="deleteProduct(activeProductId)">Xóa SP</button>
-        <button class="btn btn-ghost btn-sm" onclick="switchProduct(-1)" title="Sản phẩm trước (phím ←)">&larr; SP trước</button>
-        <button class="btn btn-ghost btn-sm" onclick="switchProduct(1)" title="Sản phẩm sau (phím →)">SP sau &rarr;</button>
+        <button class="btn btn-ghost btn-sm" id="previous" onclick="switchProduct(-1)" title="Sản phẩm trước (phím ←)">&larr; SP trước</button>
+        <button class="btn btn-ghost btn-sm" id="following" onclick="switchProduct(1)" title="Sản phẩm sau (phím →)">SP sau &rarr;</button>
       </div>
     </div>
   </div>
@@ -672,7 +682,7 @@
           <datalist id="categoryDatalist"></datalist>
         </div>
         <div class="form-group full">
-          <label for="fName">Tên diễn giải *</label>
+          <label for="fName">Tên sản phẩm *</label>
           <input type="text" id="fName" required placeholder="Vd: Nồi cơm điện Tiger JNP-1000 FK" />
         </div>
         <div class="form-group">
@@ -693,7 +703,7 @@
           <span class="field-hint" id="vatHint">Tự tính = Giá -VAT × 1,08 (vẫn sửa tay được)</span>
         </div>
         <div class="form-group full">
-          <label for="fHighlights">Điểm nổi bật của sản phẩm (Highlight)</label>
+          <label for="fHighlights">Điểm nổi bật của sản phẩm</label>
           <textarea id="fHighlights" placeholder="Nhập mỗi điểm nổi bật trên 1 dòng..."></textarea>
         </div>
         <div class="form-group full">
@@ -1055,8 +1065,10 @@ let PRODUCTS = [];
 let DELETED_PRODUCTS = [];
 let maxProductId = 115;
 let galleries = {};
-let isAdmin = false;
-let currentView = localStorage.getItem("tiger_view") === "grid" ? "grid" : "table";
+let isAdmin = false, actor = "", synced = false;
+function safeGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function safeSet(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}
+let currentView = safeGet("tiger_view") === "grid" ? "grid" : "table";
 let filteredProducts = [];
 let activeProductId = null;
 let activeSlot = 0;
@@ -1201,6 +1213,7 @@ async function checkAuthSession() {
   try {
     const { data: { session } } = await sb.auth.getSession();
     isAdmin = !!session;
+    actor = session?.user?.email || session?.user?.id || "";
   } catch (err) {
     console.warn("Không kiểm tra được phiên đăng nhập:", err);
   }
@@ -1211,7 +1224,9 @@ async function checkAuthSession() {
 if (sb) {
   sb.auth.onAuthStateChange((event, session) => {
     const was = isAdmin;
+    if (was && actor!==(session?.user?.email||session?.user?.id||"") && typeof clearAccount === "function") clearAccount();
     isAdmin = !!session;
+    actor = session?.user?.email || session?.user?.id || "";
     if (was === isAdmin) return;
     setTimeout(() => {
       renderToolbar();
@@ -1227,13 +1242,19 @@ if (sb) {
 
 function renderToolbar() {
   const wrap = document.getElementById("toolbarActions");
+  document.getElementById("imageFilter").hidden = !isAdmin;
+  if(!isAdmin) document.getElementById("imageFilter").value="";
+  if(dataReady && typeof updateTabs === "function") updateTabs();
   if (isAdmin) {
     wrap.innerHTML = `
-      <span class="admin-badge">Chế độ Admin</span>
+      <button class="btn btn-light" onclick="dashboard()">Tổng quan</button>
       <button class="btn btn-success" onclick="openProductFormModal(null)">+ Thêm sản phẩm</button>
       <div class="menu-wrap">
         <button class="btn btn-light" onclick="toggleAdminMenu(event)">Công cụ ▾</button>
         <div class="menu" id="adminMenu">
+          <button onclick="closeAdminMenu(); categoriesPanel()">Danh mục và ngày áp dụng</button>
+          <button onclick="closeAdminMenu(); historyPanel()">Lịch sử và hoàn tác</button>
+          <button onclick="closeAdminMenu(); backup()">Sao lưu dữ liệu JSON</button>
           <button onclick="closeAdminMenu(); triggerBulkUpload()">🖼 Nạp nhiều ảnh</button>
           <button onclick="closeAdminMenu(); triggerImportExcel()">📥 Cập nhật bảng giá từ Excel</button>
           <button onclick="closeAdminMenu(); exportExcel()">⬇ Xuất Excel (mẫu để sửa giá)</button>
@@ -1244,7 +1265,7 @@ function renderToolbar() {
       </div>
     `;
   } else {
-    wrap.innerHTML = `<button class="btn btn-outline" onclick="openLoginModal()">Đăng nhập Admin</button>`;
+    wrap.innerHTML = `<button class="btn btn-outline" title="Đăng nhập Admin" aria-label="Đăng nhập Admin" onclick="openLoginModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 6 0 0116 0v3"/></svg></button>`;
   }
 }
 function toggleAdminMenu(e) {
@@ -1288,7 +1309,7 @@ async function handleAdminLogin(e) {
     errEl.style.display = "block";
     return;
   }
-  isAdmin = true;
+  isAdmin = true; actor = email;
   manualLogout = false;
   document.getElementById("loginPassword").value = "";
   closeLoginModal();
@@ -1301,7 +1322,7 @@ async function handleAdminLogin(e) {
 async function handleAdminLogout() {
   manualLogout = true;
   try { await sb.auth.signOut(); } catch {}
-  isAdmin = false;
+  clearAccount();isAdmin = false; actor=""; scope="all";
   isEditingHighlight = false;
   renderToolbar();
   renderList();
@@ -1318,6 +1339,7 @@ function showLoadBanner(msg) {
 }
 
 async function loadAllData() {
+  synced=false; const extra=loadCatalog();
   const productMap = new Map();
   const baseMap = new Map();
   galleries = {};
@@ -1353,6 +1375,7 @@ async function loadAllData() {
       }
     });
 
+    snapshotServer(prodRes.data || [], imgRes.data || []);
     if (prodRes.error) problems.push("thông tin / giá cập nhật");
     else (prodRes.data || []).forEach(row => {
       const id = Number(row.id);
@@ -1387,6 +1410,8 @@ async function loadAllData() {
     const url = localImageUrl(p);
     if (url) galleries[p.id] = [url, null, null, null];
   });
+  await extra;
+  synced=!problems.length;
   initCategories();
   dataReady = true;
 
@@ -1423,8 +1448,7 @@ function productToRow(p, isDeleted = false) {
   };
 }
 async function upsertProductToDB(p, isDeleted = false) {
-  const { error } = await sb.from("products").upsert(productToRow(p, isDeleted));
-  if (error) throw error;
+  await saveRows([productToRow(p,isDeleted)],isDeleted?"Ẩn sản phẩm":DELETED_PRODUCTS.some(x=>x.id===p.id)?"Khôi phục sản phẩm":findProduct(p.id)?"Sửa sản phẩm":"Thêm sản phẩm");
 }
 
 // =========================================================================
@@ -1502,7 +1526,9 @@ async function handleSaveProductForm(e) {
 
   // Cảnh báo trùng mã + màu
   const dup = PRODUCTS.find(x => x.id !== targetId && productKey(x.code, x.color) === productKey(prodObj.code, prodObj.color));
-  if (dup && !confirm(`Đã có sản phẩm cùng mã & màu: #${dup.id} "${dup.name}".\nVẫn lưu?`)) return;
+  if(dup) return showToast("Mã và màu này đã có ở STT "+dup.id+". Hãy đổi mã hoặc màu.","error");
+  if(!prodObj.code || !prodObj.cat || !prodObj.name) return showToast("Nhập đủ tên, danh mục và mã.","error");
+  if(DELETED_PRODUCTS.some(x=>productKey(x.code,x.color)===productKey(prodObj.code,prodObj.color)))return showToast("Mã và màu này đang nằm trong mục đã xóa. Hãy kiểm tra trước khi thêm.","error");
 
   btn.disabled = true; btn.textContent = "Đang lưu...";
   try {
@@ -1746,12 +1772,7 @@ function compressImage(file, maxWidth = 1200, quality = 0.85) {
 }
 
 async function saveGalleryToDB(productId) {
-  const { error } = await sb.from("product_images").upsert({
-    product_id: productId,
-    images: getGallery(productId),
-    updated_at: new Date().toISOString()
-  });
-  if (error) throw error;
+  await savePhotos(productId);
 }
 
 async function uploadImageToSupabase(productId, slot, file) {
@@ -1798,10 +1819,8 @@ function initCategories() {
   const sel = document.getElementById("categoryFilter");
   const datalist = document.getElementById("categoryDatalist");
   const currentVal = sel.dataset.pending || sel.value;
-  const cats = [...new Set(PRODUCTS.map(p => p.cat).filter(Boolean))];
-
-  sel.innerHTML = `<option value="">Tất cả danh mục</option>` +
-    cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  const cats = categoryKeys();
+  sel.innerHTML = option("", "Tất cả danh mục")+cats.map(c=>option(c,catName(c))).join("");
   if (cats.includes(currentVal)) sel.value = currentVal;
   delete sel.dataset.pending;
 
@@ -1817,6 +1836,7 @@ function closeMobileFilters() {
 }
 
 function resetFilters() {
+  scope="all";
   document.getElementById("searchInput").value = "";
   document.getElementById("categoryFilter").value = "";
   document.getElementById("priceFilter").value = "";
@@ -1851,7 +1871,7 @@ function syncFiltersToUrl() {
 
 function applyFilter() {
   const rawQ = document.getElementById("searchInput").value.trim();
-  const q = normalizeText(rawQ);
+  const q = clean(rawQ);
   const cat = document.getElementById("categoryFilter").value;
   const priceRange = document.getElementById("priceFilter").value;
   const imgState = document.getElementById("imageFilter").value;
@@ -1860,11 +1880,14 @@ function applyFilter() {
   document.getElementById("searchClear").classList.toggle("show", rawQ.length > 0);
 
   // Tìm theo nhiều từ: mọi từ đều phải xuất hiện (vd "1000 fk")
-  const words = q.split(/\s+/).filter(Boolean);
+  const ranking=new Map();
 
   filteredProducts = PRODUCTS.filter(p => {
     if (cat && p.cat !== cat) return false;
-    if (words.length && !words.every(w => p.searchKey.includes(w))) return false;
+    if(!scopeMatch(p)) return false;
+    const score=matchProduct(p,q);
+    if (!score) return false;
+    ranking.set(p.id,score);
 
     if (priceRange) {
       if (priceRange === "no-price") {
@@ -1888,7 +1911,8 @@ function applyFilter() {
   else if (sortBy === "name-desc") filteredProducts.sort((a, b) => byName(b, a));
   else if (sortBy === "code-asc") filteredProducts.sort(byCode);
   else if (sortBy === "code-desc") filteredProducts.sort((a, b) => byCode(b, a));
-  else filteredProducts.sort((a, b) => a.id - b.id);
+  else if(scope==="recent" && !q) filteredProducts.sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id));
+  else filteredProducts.sort((a,b)=>ranking.get(b.id)-ranking.get(a.id)||a.id-b.id);
 
   document.getElementById("statsText").textContent = `Hiển thị ${filteredProducts.length}/${PRODUCTS.length} sản phẩm`;
   document.getElementById("mobileApplyBtn").textContent = `Xem ${filteredProducts.length} kết quả`;
@@ -1898,13 +1922,13 @@ function applyFilter() {
   badge.textContent = activeCount;
   badge.classList.toggle("show", activeCount > 0);
 
-  syncFiltersToUrl();
+  updateTabs(); suggestions(); syncFiltersToUrl();
   renderList();
 }
 
 function setView(mode) {
   currentView = mode;
-  localStorage.setItem("tiger_view", mode);
+  safeSet("tiger_view", mode);
   document.getElementById("btnTable").classList.toggle("active", mode === "table");
   document.getElementById("btnGrid").classList.toggle("active", mode === "grid");
   renderList();
@@ -1931,13 +1955,6 @@ function sortHeader(col, label, extraClass = "") {
   return `<th class="sortable ${sorted ? "sorted" : ""} ${extraClass}" onclick="sortByColumn('${col}')" title="Bấm để sắp xếp">${label}<span class="sort-ind">${ind}</span></th>`;
 }
 
-function renderBadges(p) {
-  const pills = [];
-  if (p.highlights && p.highlights.trim()) pills.push(`<span class="tag-pill tag-hl" title="Có mô tả nổi bật">★ Highlight</span>`);
-  if (p.manualUrl && p.manualUrl.trim()) pills.push(`<span class="tag-pill tag-pdf" title="Có sách hướng dẫn PDF">PDF</span>`);
-  if (p.videoUrl && p.videoUrl.trim()) pills.push(`<span class="tag-pill tag-vid" title="Có video hướng dẫn">▶ Video</span>`);
-  return pills.length ? `<span class="mini-badges">${pills.join("")}</span>` : "";
-}
 function codeBadge(p) {
   return `<span class="code-badge copyable" title="Bấm để sao chép mã" data-code="${esc(p.code)}" onclick="event.stopPropagation(); copyCode(this)">${esc(p.code)}</span>`;
 }
@@ -1950,143 +1967,12 @@ function imgTag(src, alt) {
   return s ? `<img src="${esc(s)}" alt="${esc(alt)}" loading="lazy" />` : "";
 }
 
-function renderList() {
-  const wrap = document.getElementById("appContent");
-  if (!dataReady) return;
-  if (filteredProducts.length === 0) {
-    wrap.innerHTML = `<div class="empty-msg">Không tìm thấy sản phẩm phù hợp.<br><br><button class="btn btn-ghost" onclick="resetFilters()">Xóa bộ lọc</button></div>`;
-    return;
-  }
-
-  if (currentView === "table" && isCompact()) {
-    // Điện thoại: danh sách gọn — luôn thấy tên, mã, giá & ảnh
-    wrap.innerHTML = `
-      <div class="m-list">
-        ${filteredProducts.map(p => {
-          const firstImg = getFirstImage(p.id);
-          const cnt = countImages(p.id);
-          return `
-            <div class="m-item" onclick="openModal(${p.id})">
-              <div class="m-thumb">
-                ${firstImg ? imgTag(firstImg, p.code) + (cnt > 1 ? `<span class="img-count">${cnt}</span>` : "") : `<span class="thumb-placeholder">Chưa có ảnh</span>`}
-              </div>
-              <div class="m-info">
-                <div class="m-name">${esc(p.name)}</div>
-                <div class="m-meta">${codeBadge(p)}${p.color ? `<span>Màu: ${esc(p.color)}</span>` : ""}${renderBadges(p)}</div>
-              </div>
-              <div class="m-price">
-                <span class="vat">${p.vat ? esc(p.vat) : "Liên hệ"}</span>
-                ${p.vat ? "+VAT" : ""}
-              </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    `;
-    return;
-  }
-
-  if (currentView === "table") {
-    wrap.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              ${sortHeader("stt", "STT")}
-              <th class="col-cat">Danh mục</th>
-              ${sortHeader("name", "Tên diễn giải")}
-              ${sortHeader("code", "Mã SP")}
-              <th>Màu</th>
-              <th class="num">Giá (-VAT)</th>
-              ${sortHeader("price", "Giá (+VAT 8%)", "num")}
-              <th>Hình sản phẩm</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filteredProducts.map(p => {
-              const firstImg = getFirstImage(p.id);
-              const cnt = countImages(p.id);
-              return `
-                <tr>
-                  <td>${p.id}</td>
-                  <td class="col-cat">${esc(p.cat)}</td>
-                  <td>
-                    <span class="prod-link" onclick="openModal(${p.id})">${esc(p.name)}</span>
-                    ${renderBadges(p)}
-                  </td>
-                  <td>${codeBadge(p)}</td>
-                  <td>${esc(p.color) || "-"}</td>
-                  <td class="num">${esc(p.noVat) || "-"}</td>
-                  <td class="num vat">${esc(p.vat) || "-"}</td>
-                  <td>
-                    <div class="thumb-cell">
-                      <div class="thumb-box" onclick="openModal(${p.id})" title="Bấm để xem ảnh lớn, mô tả & tài liệu">
-                        ${firstImg
-                          ? `${imgTag(firstImg, p.code)}${cnt > 1 ? `<span class="img-count">${cnt}/4</span>` : ""}`
-                          : `<span class="thumb-placeholder">${isAdmin ? "+ Ảnh" : "Trống"}</span>`}
-                      </div>
-                      ${isAdmin ? `
-                        <button class="btn btn-sm btn-ghost" onclick="openProductFormModal(${p.id})">Sửa</button>
-                        <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Xóa</button>
-                      ` : ""}
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-  } else {
-    wrap.innerHTML = `
-      <div class="grid-wrap">
-        ${filteredProducts.map(p => {
-          const firstImg = getFirstImage(p.id);
-          const cnt = countImages(p.id);
-          return `
-            <div class="card">
-              <div class="card-img" onclick="openModal(${p.id})">
-                ${firstImg
-                  ? imgTag(firstImg, p.code)
-                  : `<span class="thumb-placeholder" style="font-size:13px;">Chưa có ảnh${isAdmin ? "<br>(Bấm để thêm)" : ""}</span>`}
-                ${cnt > 1 ? `<span class="img-count" style="bottom:8px;right:8px;font-size:11px;">${cnt} ảnh</span>` : ""}
-              </div>
-              <div class="card-body">
-                <div class="card-cat">${esc(p.cat)}</div>
-                <div class="card-title" onclick="openModal(${p.id})">${esc(p.name)}</div>
-                <div>
-                  ${codeBadge(p)}
-                  ${p.color ? `<span style="font-size:12px;color:#6b7280;">Màu: ${esc(p.color)}</span>` : ""}
-                  ${renderBadges(p)}
-                </div>
-                <div class="card-prices">
-                  <div class="hide-mobile">-VAT: ${esc(p.noVat) || "-"}</div>
-                  <div class="vat">${p.vat ? esc(p.vat) + " đ" : "Liên hệ"}</div>
-                </div>
-                ${isAdmin ? `
-                  <div style="display:flex; gap:6px; margin-top:6px;">
-                    <button class="btn btn-sm btn-ghost" style="flex:1;justify-content:center;" onclick="openProductFormModal(${p.id})">Sửa SP</button>
-                    <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Xóa</button>
-                  </div>
-                ` : ""}
-              </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    `;
-  }
-}
-
-// =========================================================================
-// 11. POPUP CHI TIẾT (ẢNH + HIGHLIGHT + SÁCH HDSD PDF & VIDEO)
-// =========================================================================
 function productHash(id) { return "#sp-" + id; }
 
 function openModal(productId) {
   if (!findProduct(productId)) return;
   activeProductId = productId;
+  remember(productId);
   isEditingHighlight = false;
   isVideoOpen = false;
   const firstIdx = getGallery(productId).findIndex(Boolean);
@@ -2114,7 +2000,7 @@ function closeModalInternal() {
 }
 
 function switchProduct(delta) {
-  if (!filteredProducts.length) return;
+  if (filteredProducts.length<2) return;
   const idx = filteredProducts.findIndex(p => p.id === activeProductId);
   const nextIdx = idx === -1 ? 0 : (idx + delta + filteredProducts.length) % filteredProducts.length;
   openModal(filteredProducts[nextIdx].id);
@@ -2127,7 +2013,7 @@ function visibleSlots(productId) {
 }
 
 function renderModal() {
-  const p = findProduct(activeProductId);
+  const p = shown(findProduct(activeProductId));
   if (!p) return;
   const g = getGallery(p.id);
   const slots = visibleSlots(p.id);
@@ -2136,8 +2022,7 @@ function renderModal() {
   const cnt = g.filter(Boolean).length;
 
   document.getElementById("mTitle").textContent = p.name;
-  document.getElementById("mMeta").textContent = `STT #${p.id} • ${p.cat} • Mã: ${p.code}${p.color ? " • Màu: " + p.color : ""}`;
-  document.getElementById("mPrices").innerHTML = `Giá -VAT: ${esc(p.noVat) || "-"} &nbsp;|&nbsp; Giá +VAT 8%: <strong>${p.vat ? esc(p.vat) + " đ" : "Liên hệ"}</strong>`;
+  renderFacts(p);
   document.getElementById("modalEditProdBtn").style.display = isAdmin ? "inline-flex" : "none";
   document.getElementById("modalDeleteBtn").style.display = isAdmin ? "inline-flex" : "none";
 
@@ -2216,7 +2101,7 @@ function renderModal() {
 }
 
 function renderHighlightSection() {
-  const p = findProduct(activeProductId);
+  const p = shown(findProduct(activeProductId));
   const container = document.getElementById("highlightContainer");
   if (!p || !container) return;
   const lines = highlightLines(p);
@@ -2230,7 +2115,7 @@ function renderHighlightSection() {
     container.innerHTML = `
       <div class="highlight-box">
         <div class="highlight-header">
-          <h3>★ Chỉnh sửa điểm nổi bật (Highlight)</h3>
+          <h3>★ Chỉnh sửa điểm nổi bật</h3>
         </div>
         <div class="highlight-editor">
           <textarea id="highlightTextarea" placeholder="Nhập mỗi điểm nổi bật trên 1 dòng...">${esc(p.highlights)}</textarea>
@@ -2266,7 +2151,7 @@ function renderHighlightSection() {
 }
 
 function renderDocsSection() {
-  const p = findProduct(activeProductId);
+  const p = shown(findProduct(activeProductId));
   const container = document.getElementById("docsContainer");
   if (!p || !container) return;
 
@@ -2367,19 +2252,21 @@ function buildShareText(p) {
     lines.push(`Giá: ${p.vat} đ (đã gồm VAT 8%)`);
     if (p.noVat) lines.push(`Giá chưa VAT: ${p.noVat} đ`);
   } else {
-    lines.push("Giá: Liên hệ");
+    lines.push("Chưa cập nhật giá");
   }
+  if(p.vat)lines.push(priceLabelText());
+  for(const [k,v] of Object.entries(specs(p)))lines.push(k+": "+v);
   const hl = highlightLines(p);
   if (hl.length) {
     lines.push("", "Điểm nổi bật:");
     hl.forEach(l => lines.push("• " + l));
   }
   if (safeUrl(p.manualUrl)) lines.push("", "Sách hướng dẫn: " + p.manualUrl);
-  if (safeUrl(p.videoUrl)) lines.push((safeUrl(p.manualUrl) ? "" : "\n") + "Video hướng dẫn: " + p.videoUrl);
+  if (safeUrl(p.videoUrl)) lines.push((safeUrl(p.manualUrl) ? "" : "\n") + "Video hướng dẫn: " + shortVideo(p.videoUrl));
   return lines.join("\n");
 }
 function copyProductInfo(productId) {
-  const p = findProduct(productId);
+  const p = shown(findProduct(productId));
   if (p) copyText(buildShareText(p), "Đã sao chép thông tin sản phẩm — dán vào Zalo/Email để gửi");
 }
 function copyProductLink(productId) {
@@ -2661,13 +2548,10 @@ function matchFileToProduct(filename) {
   // 1) Màu là 1 cụm riêng trong tên file (vd "JPF-A55W_K.jpg")
   let colorMatches = cands.filter(p => p.color && tokens.includes(alnum(p.color)));
   // 2) Màu viết liền ngay sau mã (vd "JPFA55WK.jpg") — chọn màu dài nhất
-  if (!colorMatches.length) {
-    colorMatches = cands.filter(p => p.color && after.startsWith(alnum(p.color)))
-      .sort((a, b) => alnum(b.color).length - alnum(a.color).length).slice(0, 1);
-  }
+  if (!colorMatches.length) colorMatches=cands.filter(p=>p.color && after===alnum(p.color));
   if (colorMatches.length === 1) return { productId: colorMatches[0].id, status: "ok" };
-  if (cands.length === 1) return { productId: cands[0].id, status: "ok" };
-  return { productId: cands[0].id, status: "color" };
+  if (cands.length===1 && !cands[0].color) return {productId:cands[0].id,status:"ok"};
+  return { productId: "", status: "color" };
 }
 
 document.getElementById("bulkImageInput").addEventListener("change", e => {
@@ -2694,7 +2578,7 @@ function closeBulkModal() {
 function planBulkSlots() {
   const used = {};
   return bulkItems.map(it => {
-    if (!it.productId) return null;
+    if (!it.productId || it.status==="color" || it.result==="done") return null;
     const pid = Number(it.productId);
     if (!used[pid]) used[pid] = getGallery(pid).map(Boolean);
     const empty = used[pid].findIndex(x => !x);
@@ -2726,9 +2610,10 @@ function renderBulk() {
     if (it.result === "done") return `<span class="st st-ok">✓ Đã tải lên</span>`;
     if (it.result === "error") return `<span class="st st-bad">✕ Lỗi tải</span>`;
     if (it.result === "uploading") return `<span class="st st-info">Đang tải...</span>`;
+    if(it.status==="color") return `<span class="st st-warn">Chưa rõ màu · Chọn sản phẩm để tải</span>`;
     if (!it.productId) return `<span class="st st-bad">${it.status === "skip" ? "Bỏ qua" : "Không tìm thấy SP"}</span>`;
     if (slot === -1) return `<span class="st st-warn">SP đã đủ 4 ảnh — bỏ qua</span>`;
-    if (it.status === "color") return `<span class="st st-warn">Chưa rõ màu — kiểm tra → Ảnh ${slot + 1}</span>`;
+    
     return `<span class="st st-ok">→ Ảnh ${slot + 1}</span>`;
   };
 
@@ -2813,17 +2698,17 @@ async function startBulkUpload() {
 // =========================================================================
 // 15. XUẤT EXCEL & NHẬP BẢNG GIÁ TỪ EXCEL
 // =========================================================================
-const EXPORT_HEADERS = ["STT", "Danh mục", "Tên diễn giải", "Mã SP", "Màu", "Giá (-VAT)", "Giá (+VAT 8%)", "Điểm nổi bật", "Link sách HDSD", "Link video HDSD", "Số ảnh"];
+const EXPORT_HEADERS = ["STT", "Danh mục", "Tên sản phẩm", "Mã SP", "Màu", "Giá (-VAT)", "Giá (+VAT 8%)", "Điểm nổi bật", "Link sách HDSD", "Link video HDSD", "Số ảnh"];
 
 async function exportExcel() {
   if (!filteredProducts.length) return showToast("Không có sản phẩm nào để xuất.", "error");
-  const rows = filteredProducts.map(p => [
+  const rows = filteredProducts.map(shown).map(p => [
     p.id, p.cat, p.name, p.code, p.color,
     parsePrice(p.noVat) || "", parsePrice(p.vat) || "",
     p.highlights, p.manualUrl, p.videoUrl, countImages(p.id)
   ]);
   const date = new Date().toISOString().slice(0, 10);
-  const fileBase = `Tiger_SanPham_${date}`;
+  const fileBase = "Tiger_SanPham_"+date;
   try {
     const XLSX = await ensureXLSX();
     const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
@@ -2930,6 +2815,13 @@ function buildImportPlan(rows, cols, fileName) {
     const name = String(cell(r, "name") ?? "").trim();
     const cat = String(cell(r, "cat") ?? "").trim();
     const key = productKey(code, color);
+    const same = [...PRODUCTS,...DELETED_PRODUCTS].filter(x=>alnum(x.code)===alnum(code));
+    if((!color && same.length>1) || same.filter(x=>productKey(x.code,x.color)===key).length>1) {
+      skipped.push({row:i+1,reason:code+" có nhiều biến thể. Bổ sung màu chính xác rồi nhập lại."});return;
+    }
+    if(["noVat","vat"].some(k=>!validAmount(cell(r,k)))) {
+      skipped.push({row:i+1,reason:code+" có giá không hợp lệ"});return;
+    }
     if (seen.has(key)) { skipped.push({ row: i + 1, reason: `Trùng dòng: ${code} ${color}` }); return; }
     seen.add(key);
 
@@ -2937,6 +2829,8 @@ function buildImportPlan(rows, cols, fileName) {
     if (!p && !color && (byCode.get(alnum(code)) || []).length === 1) p = byCode.get(alnum(code))[0];
     const deleted = !p ? deletedByKey.get(key) : null;
     const base = p || deleted;
+    if(base && seen.has("id:"+base.id)){skipped.push({row:i+1,reason:"Trùng biến thể "+code});return;}
+    if(base)seen.add("id:"+base.id);
 
     if (base) {
       // Ô trống trong file => giữ nguyên giá trị cũ
@@ -2952,7 +2846,7 @@ function buildImportPlan(rows, cols, fileName) {
       if (next.vat !== base.vat) diffs.push(["Giá +VAT", base.vat || "-", next.vat]);
       if (next.name !== base.name) diffs.push(["Tên", base.name, next.name]);
       if (next.cat !== base.cat) diffs.push(["Danh mục", base.cat, next.cat]);
-      if (deleted) changes.push({ product: buildProductObj(next), diffs, restore: true, checked: true });
+      if (deleted) changes.push({ product: buildProductObj(next), diffs, restore: true, checked: false });
       else if (diffs.length) changes.push({ product: buildProductObj(next), diffs, checked: true });
       else unchanged++;
     } else {
@@ -2965,7 +2859,7 @@ function buildImportPlan(rows, cols, fileName) {
           code, color,
           noVat: formatNum(noVatNum), vat: formatNum(vatNum)
         }),
-        checked: true
+        checked: false
       });
     }
   });
@@ -3014,7 +2908,7 @@ function renderImport() {
       ${pl.skipped.length ? `<span class="st st-bad">${pl.skipped.length} dòng bỏ qua</span>` : ""}
       ${pl.missing.length ? `<span class="st st-info">${pl.missing.length} SP hiện có không nằm trong file</span>` : ""}
     </div>
-    <p class="note">Sản phẩm được so khớp theo <b>Mã SP + Màu</b>. Ô +VAT trống sẽ <b>tự tính từ giá -VAT × 1,08</b>; cả 2 ô giá trống thì <b>giữ nguyên giá cũ</b>. Sản phẩm không có trong file <b>không bị xóa</b>. Bỏ chọn dòng nào không muốn cập nhật.</p>
+    <p class="note"><b>Hãy chọn riêng từng dòng mới hoặc cần khôi phục.</b> Sản phẩm được so khớp theo <b>Mã SP + Màu</b>. Ô +VAT trống sẽ <b>tự tính từ giá -VAT × 1,08</b>; cả 2 ô giá trống thì <b>giữ nguyên giá cũ</b>. Sản phẩm không có trong file <b>không bị xóa</b>. Bỏ chọn dòng nào không muốn cập nhật.</p>
     ${pl.changes.length || pl.added.length ? `
       <div class="data-table-wrap">
         <table class="data-table">
@@ -3055,12 +2949,7 @@ async function applyImport() {
   const btn = document.getElementById("importApplyBtn");
   btn.disabled = true; btn.textContent = "Đang lưu...";
   try {
-    // Lưu theo từng đợt 100 dòng
-    for (let i = 0; i < items.length; i += 100) {
-      const chunk = items.slice(i, i + 100);
-      const { error } = await sb.from("products").upsert(chunk.map(it => productToRow(it.product, false)));
-      if (error) throw error;
-    }
+    await saveRows(items.map(it=>productToRow(it.product,false)), "Excel · "+pl.fileName,true);
     items.forEach(it => {
       const p = it.product;
       DELETED_PRODUCTS = DELETED_PRODUCTS.filter(x => x.id !== p.id);
@@ -3110,7 +2999,7 @@ document.addEventListener("keydown", e => {
 });
 
 const OVERLAY_CLOSERS = {
-  product: () => closeModal(), login: () => closeLoginModal(), form: () => closeProductFormModal(),
+  panel: () => closePanel(), product: () => closeModal(), login: () => closeLoginModal(), form: () => closeProductFormModal(),
   trash: () => closeTrashModal(), import: () => closeImportModal(), bulk: () => closeBulkModal(),
   lightbox: () => closeLightbox()
 };
@@ -3159,6 +3048,11 @@ function openFromHash() {
   else showToast(`Không tìm thấy sản phẩm #${id} (có thể đã bị xóa).`, "error");
 }
 
+</script>
+<script src="specs.js"></script>
+<script src="catalog.js"></script>
+<script src="manage.js"></script>
+<script>
 (async function init() {
   document.getElementById("priceLabel").textContent = PRICE_LIST_LABEL;
   document.getElementById("btnTable").classList.toggle("active", currentView === "table");
