@@ -14,6 +14,17 @@ function categoryKeys(){
 }
 function catName(k){return catalog.cats.find(c=>c.key===k)?.name||k}
 function priceLabelText(){return catalog.date?"Áp dụng từ "+catalog.date.split("-").reverse().join("/"):PRICE_LIST_LABEL}
+// Parse pasted text only for the viewer. Preserve the stored version in edit, import and backups.
+function manualLink(value){
+  const text=String(value||"").trim().replace(/[\u200B-\u200D\uFEFF]/g,"");
+  const link=text.match(/https?:\/\/[^\s<>"']+/i)?.[0]||
+    (text.match(/(?:^|[^\w.-])((?:drive\.google\.com|docs\.google\.com|www\.tiger-forest\.com)\/[^\s<>"']+)/i)?.[1]||"");
+  if(!link)return "";
+  try{
+    const url=new URL(/^https?:/i.test(link)?link:"https://"+link);
+    return url.username||url.password?"":url.href;
+  }catch{return ""}
+}
 function shown(p){
   if(!p)return null;
   const m=model(p),o={...p};
@@ -21,6 +32,8 @@ function shown(p){
   if(shared && shared.code===p.code && p.id!==shared.id){
     for(let k of m.share||[])if(["manualUrl","videoUrl","highlights"].includes(k)&&!o[k]&&!variant(p).na?.includes(k))o[k]=shared[k];
   }
+  o.originalManual=o.manualUrl;
+  o.manualUrl=manualLink(o.originalManual);
   return o;
 }
 // These two sizes have one legacy product ID per colour. Never send a display ID to Supabase.
@@ -35,7 +48,11 @@ function requestedSize(p){
 }
 function edition(p,n){
   if(!combined(p)||![10,18].includes(n))return p;
-  return {...p,size:n,name:p.name.replace(p.code,familyCode(n))};
+  const text=highlightLines(p);
+  const start=text.findIndex(x=>/^JNV-A10V\s*:/i.test(x));
+  const split=text.findIndex(x=>/^JNV-A18V\s*:/i.test(x));
+  const highlights=start===0&&split>0?(n===10?text.slice(0,split):text.slice(split)).join("\n"):p.highlights;
+  return {...p,size:n,name:p.name.replace(p.code,familyCode(n)),highlights};
 }
 const viewCode=p=>p.size?familyCode(p.size):p.code;
 const viewItem=key=>{
@@ -46,6 +63,7 @@ function selectSize(n){
   activeSize=n;
   try{history.replaceState(history.state,"",location.pathname+location.search+productHash(activeProductId))}catch{}
   renderFacts(shown(findProduct(activeProductId)));
+  if(!isEditingHighlight)renderHighlightSection();
 }
 function specs(p){
   const s={...references[p.code]?.spec};
@@ -134,7 +152,7 @@ document.addEventListener('focusin',e=>{if(!e.target.closest('.search-box'))el('
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search-box'))el('suggestions').hidden=true});
 function renderBadges(p){
   return `<span class="mini-badges">${p.highlights?.trim()?plain('Điểm nổi bật','openModal('+p.id+')','tag-pill tag-hl'):''}
-   ${outLink(p.manualUrl,'PDF','tag-pill tag-pdf')}
+   ${outLink(p.manualUrl,'PDF','tag-pill tag-pdf')||(p.originalManual?.trim()?plain("PDF · Kiểm tra","openModal("+p.id+")","tag-pill tag-vid"):"")}
    ${safeUrl(p.videoUrl)?plain("▶ Video","videoFor("+p.id+")","tag-pill tag-vid"):''}</span>`;
 }
 function videoFor(id){
@@ -265,7 +283,10 @@ async function oneImage(id,slot){
 }
 function assetPicker(){
   if(!filteredProducts.length)return showToast("Chưa có kết quả.","error");
+  const manifest=filteredProducts.map(shown).filter(p=>p.originalManual||p.videoUrl).map(p=>
+    '<li><b>'+esc(p.code+" "+p.color)+'</b> '+(outLink(p.manualUrl,'PDF')||(p.originalManual?'<span>PDF cần kiểm tra · '+esc(p.originalManual)+'</span>':""))+" "+outLink(p.videoUrl,'Video')+'</li>').join('');
   panel("Tải tài liệu theo bộ lọc",`<p>Đang chọn ${filteredProducts.length} dòng sản phẩm. Để thu hẹp phạm vi, hãy lọc danh sách trước khi tải.</p>
+    ${manifest?'<details><summary>Xem danh sách tài liệu</summary><ul class="manifest">'+manifest+'</ul></details>':""}
     <label><input id="zipImages" type="checkbox" checked> Hình ảnh</label>
     <label><input id="zipManual" type="checkbox" checked> Sách hướng dẫn PDF</label>
     <label><input id="zipVideos" type="checkbox" checked> Danh sách liên kết video</label>
