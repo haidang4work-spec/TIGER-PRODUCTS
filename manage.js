@@ -109,14 +109,15 @@ async function savePhotos(id){
 }
 function duplicate(id){
   if(!isAdmin)return;
-  const p=findProduct(id);openProductFormModal(null);
+  const p=ownContent(findProduct(id));openProductFormModal(null);
   for(const [v,k] of Object.entries({Cat:"cat",Name:"name",Code:"code",NoVat:"noVat",Vat:"vat",Highlights:"highlights",ManualUrl:"manualUrl",VideoUrl:"videoUrl"}))el("f"+v).value=p[k];
   el("formModalTitle").textContent="Nhân bản "+p.code+" · Kiểm tra tên, mã và màu";
 }
-const segments={missingImg:"Thiếu ảnh",missingText:"Thiếu điểm nổi bật",missingPdf:"Thiếu PDF",missingVideo:"Thiếu video",missingPrice:"Chưa có giá",blank:"Chưa có nội dung",except:"Không áp dụng",multi:"Nhiều màu",nospec:"Thiếu thông số"};
+const segments={badPdf:"Cần kiểm tra ô PDF",missingImg:"Thiếu ảnh",missingText:"Thiếu điểm nổi bật",missingPdf:"Thiếu PDF",missingVideo:"Thiếu video",missingPrice:"Chưa có giá",blank:"Chưa có nội dung",except:"Không áp dụng",multi:"Nhiều màu",nospec:"Thiếu thông số"};
 function inSegment(row,key){
   const p=shown(row),na=variant(p).na||[],need=k=>!na.includes(k)&&!p[k]?.trim();
   switch(key){
+    case 'badPdf':return !!row.manualUrl?.trim()&&!manualLink(row.manualUrl);
     case 'missingImg':return !countImages(p.id);
     case 'missingText':return need('highlights');
     case 'missingPdf':return need("manualUrl");
@@ -171,7 +172,7 @@ function saveSharing(id){
   changeMeta("Dùng chung "+p.code,next=>{
     const source=Number(el('sourceId').value);
     const share=[...document.querySelectorAll('[data-share]:checked')].map(x=>x.dataset.share);
-    if(source&&(!share.length||share.some(k=>!findProduct(source)[k])))fail("Chọn một hoặc nhiều nội dung có sẵn ở biến thể nguồn.");
+    if(source&&(!share.length||share.some(k=>!ownContent(findProduct(source))[k])))fail("Chọn một hoặc nhiều nội dung có sẵn ở biến thể nguồn.");
     next.models[modelKey(p)]={...model(p),source,share:source?share:[]};
   });
 }

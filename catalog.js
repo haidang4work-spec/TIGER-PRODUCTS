@@ -25,10 +25,20 @@ function manualLink(value){
     return url.username||url.password?"":url.href;
   }catch{return ""}
 }
+// Some old JNP entries have a feature list in the manual field. Derive a view, never update on load.
+function legacyNote(p){
+  if(!p||!/^JNP-(1000|1800)$/.test(p.code))return "";
+  const note=(p.manualUrl||"").trim();
+  return /^-?\s*Nấu cơm\s*-\s*Nấu cháo\s*-\s*Hấp\s*-\s*Giữ ấm tự động\s*$/iu.test(note)?note:"";
+}
+function ownContent(p){
+  const note=legacyNote(p);
+  return note?{...p,highlights:p.highlights||note.replace(/\s+-\s+/g,"\n- "),manualUrl:""}:p;
+}
 function shown(p){
   if(!p)return null;
-  const m=model(p),o={...p};
-  const shared=findProduct(m.source);
+  const m=model(p),o={...ownContent(p)};
+  const shared=ownContent(findProduct(m.source));
   if(shared && shared.code===p.code && p.id!==shared.id){
     for(let k of m.share||[])if(["manualUrl","videoUrl","highlights"].includes(k)&&!o[k]&&!variant(p).na?.includes(k))o[k]=shared[k];
   }
@@ -152,7 +162,7 @@ document.addEventListener('focusin',e=>{if(!e.target.closest('.search-box'))el('
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search-box'))el('suggestions').hidden=true});
 function renderBadges(p){
   return `<span class="mini-badges">${p.highlights?.trim()?plain('Điểm nổi bật','openModal('+p.id+')','tag-pill tag-hl'):''}
-   ${outLink(p.manualUrl,'PDF','tag-pill tag-pdf')||(p.originalManual?.trim()?plain("PDF · Kiểm tra","openModal("+p.id+")","tag-pill tag-vid"):"")}
+   ${outLink(p.manualUrl,'PDF','tag-pill tag-pdf')||(isAdmin&&p.originalManual?.trim()?plain("PDF · Kiểm tra","openModal("+p.id+")","tag-pill tag-vid"):"")}
    ${safeUrl(p.videoUrl)?plain("▶ Video","videoFor("+p.id+")","tag-pill tag-vid"):''}</span>`;
 }
 function videoFor(id){
@@ -283,8 +293,8 @@ async function oneImage(id,slot){
 }
 function assetPicker(){
   if(!filteredProducts.length)return showToast("Chưa có kết quả.","error");
-  const manifest=filteredProducts.map(shown).filter(p=>p.originalManual||p.videoUrl).map(p=>
-    '<li><b>'+esc(p.code+" "+p.color)+'</b> '+(outLink(p.manualUrl,'PDF')||(p.originalManual?'<span>PDF cần kiểm tra · '+esc(p.originalManual)+'</span>':""))+" "+outLink(p.videoUrl,'Video')+'</li>').join('');
+  const manifest=filteredProducts.map(shown).filter(p=>p.manualUrl||p.videoUrl||isAdmin&&p.originalManual).map(p=>
+    '<li><b>'+esc(p.code+" "+p.color)+'</b> '+(outLink(p.manualUrl,'PDF')||(isAdmin&&p.originalManual?'<span>PDF cần kiểm tra · '+esc(p.originalManual)+'</span>':""))+" "+outLink(p.videoUrl,'Video')+'</li>').join('');
   panel("Tải tài liệu theo bộ lọc",`<p>Đang chọn ${filteredProducts.length} dòng sản phẩm. Để thu hẹp phạm vi, hãy lọc danh sách trước khi tải.</p>
     ${manifest?'<details><summary>Xem danh sách tài liệu</summary><ul class="manifest">'+manifest+'</ul></details>':""}
     <label><input id="zipImages" type="checkbox" checked> Hình ảnh</label>

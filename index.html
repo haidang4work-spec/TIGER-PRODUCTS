@@ -708,6 +708,7 @@
         </div>
         <div class="form-group full">
           <label for="fManualUrl">Link Sách hướng dẫn (PDF) — hoặc tải file trực tiếp trong popup</label>
+          <small id="legacyInfo" hidden>Ô PDF gốc chứa mô tả. Trang đang hiển thị nội dung đó ở Điểm nổi bật. Khi thêm PDF, mô tả sẽ được lưu cùng sản phẩm.</small>
           <input type="url" id="fManualUrl" placeholder="https://... (để trống nếu chưa có)" />
         </div>
         <div class="form-group full">
@@ -1460,7 +1461,9 @@ function openProductFormModal(productId) {
   if (!isAdmin) return openLoginModal();
   if (isOverlayOpen("form")) return;
   editingProductId = productId;
-  const p = productId ? findProduct(productId) : null;
+  const source = productId ? findProduct(productId) : null;
+  const p = ownContent(source);
+  el("legacyInfo").hidden=!legacyNote(source);
 
   document.getElementById("formModalTitle").textContent = p ? `Sửa sản phẩm #${p.id}` : "Thêm sản phẩm mới";
   document.getElementById("formSubmitBtn").textContent = p ? "Cập nhật" : "Lưu sản phẩm";
@@ -1525,6 +1528,12 @@ async function handleSaveProductForm(e) {
     videoUrl: document.getElementById("fVideoUrl").value.trim()
   });
 
+  // An unrelated change must not migrate a legacy description to another column.
+  if(legacyNote(old)&&!prodObj.manualUrl&&prodObj.highlights===ownContent(old).highlights.trim()){
+    prodObj.manualUrl=old.manualUrl;
+    prodObj.highlights=old.highlights;
+  }
+  if(prodObj.manualUrl && prodObj.manualUrl!==old?.manualUrl && !safeUrl(prodObj.manualUrl))return showToast("Hãy kiểm tra lại đường dẫn PDF.","error");
   // Cảnh báo trùng mã + màu
   const dup = PRODUCTS.find(x => x.id !== targetId && productKey(x.code, x.color) === productKey(prodObj.code, prodObj.color));
   if(dup) return showToast("Mã và màu này đã có ở STT "+dup.id+". Hãy đổi mã hoặc màu.","error");
@@ -1645,7 +1654,7 @@ async function saveHighlight(productId) {
   const newText = ta ? ta.value.trim() : "";
 
   btn.disabled = true; btn.textContent = "Đang lưu...";
-  const updated = buildProductObj({ ...p, highlights: newText });
+  const updated = buildProductObj({ ...ownContent(p), highlights: newText });
 
   try {
     await upsertProductToDB(updated, false);
@@ -1664,7 +1673,7 @@ async function saveHighlight(productId) {
 async function updateProductField(productId, patch, okMsg, actionName) {
   const p = findProduct(productId);
   if (!p) return false;
-  const updated = buildProductObj({ ...p, ...patch });
+  const updated = buildProductObj({ ...("manualUrl" in patch ? ownContent(p) : p), ...patch });
   try {
     await upsertProductToDB(updated, false);
     replaceProduct(updated);
@@ -1710,8 +1719,9 @@ async function editManualUrlPrompt(productId) {
   if (!isAdmin) return openLoginModal();
   const p = findProduct(productId);
   if (!p) return;
-  const url = prompt("Dán đường dẫn (URL) Sách hướng dẫn PDF (Google Drive hoặc link PDF):", p.manualUrl || "");
-  if (url === null) return;
+  const url = prompt("Dán đường dẫn (URL) Sách hướng dẫn PDF (Google Drive hoặc link PDF):", ownContent(p).manualUrl || "");
+  if (url === null || !url.trim() && legacyNote(p)) return;
+  if(url.trim()&&!safeUrl(url))return showToast("Hãy nhập liên kết bắt đầu bằng https:// hoặc http://.","error");
   await updateProductField(productId, { manualUrl: url.trim() },
     url.trim() ? "Đã cập nhật link Sách hướng dẫn!" : "Đã xóa Sách hướng dẫn!", "Lưu link PDF");
 }
@@ -2106,7 +2116,7 @@ function renderModal() {
 
 function renderHighlightSection() {
   const original=findProduct(activeProductId);
-  const p = isEditingHighlight ? original : edition(shown(original),activeSize);
+  const p = isEditingHighlight ? ownContent(original) : edition(shown(original),activeSize);
   const container = document.getElementById("highlightContainer");
   if (!p || !container) return;
   const lines = highlightLines(p);
@@ -2165,7 +2175,7 @@ function renderDocsSection() {
   const hasManual = !!manualUrl;
   const hasVideo = !!videoUrl;
 
-  const invalidManual = !hasManual && !!p.originalManual?.trim();
+  const invalidManual = isAdmin && !hasManual && !!p.originalManual?.trim();
   if (!isAdmin && !hasManual && !hasVideo && !invalidManual) {
     container.innerHTML = "";
     return;
@@ -2179,7 +2189,7 @@ function renderDocsSection() {
       <div class="doc-row">
         <div class="doc-info">
           <strong>📄 Sách hướng dẫn sử dụng (PDF)</strong>
-          <span>${hasManual ? (findProduct(p.id).manualUrl ? "Tài liệu chính hãng định dạng PDF" : "Tài liệu dùng chung theo mã") : invalidManual ? "Cần kiểm tra lại liên kết sách hướng dẫn." : "Chưa có file sách hướng dẫn"}</span>
+          <span>${hasManual ? (ownContent(findProduct(p.id)).manualUrl ? "Tài liệu chính hãng định dạng PDF" : "Tài liệu dùng chung theo mã") : legacyNote(findProduct(p.id)) ? "Ô PDF gốc chứa mô tả, đang hiển thị ở Điểm nổi bật." : invalidManual ? "Cần kiểm tra lại liên kết sách hướng dẫn." : "Chưa có file sách hướng dẫn"}</span>
         </div>
         <div class="doc-actions">
           ${hasManual ? `
@@ -2187,9 +2197,9 @@ function renderDocsSection() {
             <a class="btn btn-sm btn-ghost" href="${esc(dlUrl)}" target="_blank" rel="noopener" download>⬇ Tải về</a>
           ` : ""}
           ${isAdmin ? `
-            <button class="btn btn-sm btn-success" onclick="triggerUploadManualPdf(${p.id})">${findProduct(p.id).manualUrl ? "Đổi PDF" : "+ Tải PDF"}</button>
+            <button class="btn btn-sm btn-success" onclick="triggerUploadManualPdf(${p.id})">${ownContent(findProduct(p.id)).manualUrl ? "Đổi PDF" : "+ Tải PDF"}</button>
             <button class="btn btn-sm btn-ghost" onclick="editManualUrlPrompt(${p.id})">Dán link</button>
-            ${findProduct(p.id).manualUrl ? `<button class="btn btn-sm btn-danger" onclick="deleteManual(${p.id})">Xóa</button>` : ""}
+            ${ownContent(findProduct(p.id)).manualUrl ? `<button class="btn btn-sm btn-danger" onclick="deleteManual(${p.id})">Xóa</button>` : ""}
           ` : ""}
         </div>
       </div>
@@ -2704,21 +2714,21 @@ async function startBulkUpload() {
 // =========================================================================
 // 15. XUẤT EXCEL & NHẬP BẢNG GIÁ TỪ EXCEL
 // =========================================================================
-const EXPORT_HEADERS = ["STT", "Danh mục", "Tên sản phẩm", "Mã SP", "Màu", "Giá (-VAT)", "Giá (+VAT 8%)", "Điểm nổi bật", "Link sách HDSD", "Link video HDSD", "Số ảnh"];
+const EXPORT_HEADERS = ["STT", "Danh mục", "Tên sản phẩm", "Mã SP", "Màu", "Giá (-VAT)", "Giá (+VAT 8%)", "Điểm nổi bật", "Link sách HDSD", "Link video HDSD", "Số ảnh", "Kỳ áp dụng giá", "Ô PDF gốc cần kiểm tra"];
 
 async function exportExcel() {
   if (!filteredProducts.length) return showToast("Không có sản phẩm nào để xuất.", "error");
   const rows = filteredProducts.map(shown).map(p => [
     p.id, p.cat, p.name, p.code, p.color,
     parsePrice(p.noVat) || "", parsePrice(p.vat) || "",
-    p.highlights, p.originalManual || p.manualUrl, p.videoUrl, countImages(p.id)
+    p.highlights, p.manualUrl, p.videoUrl, countImages(p.id), priceLabelText(), legacyNote(findProduct(p.id)) || (!p.manualUrl ? p.originalManual : "")
   ]);
   const date = new Date().toISOString().slice(0, 10);
   const fileBase = "Tiger_SanPham_"+date;
   try {
     const XLSX = await ensureXLSX();
     const ws = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
-    ws["!cols"] = [6, 22, 42, 14, 8, 13, 14, 40, 30, 30, 7].map(w => ({ wch: w }));
+    ws["!cols"] = [6, 22, 42, 14, 8, 13, 14, 40, 30, 30, 7, 24, 40].map(w => ({ wch: w }));
     for (let r = 1; r <= rows.length; r++) {
       ["F", "G"].forEach(c => { const cell = ws[c + (r + 1)]; if (cell && typeof cell.v === "number") cell.z = "#,##0"; });
     }
