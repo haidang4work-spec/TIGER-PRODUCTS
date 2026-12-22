@@ -1209,31 +1209,68 @@ function openBackdrop(elId, ovId, onClose, url) {
 // =========================================================================
 // 6. ĐĂNG NHẬP ADMIN
 // =========================================================================
+let authReady = false, loggingIn = false, authSeq = 0;
+const userName = session => session?.user?.email || session?.user?.id || "";
+const notAdminMsg = who => `Tài khoản ${who} chưa có trong danh sách Admin trên Supabase nên không sửa được dữ liệu.`;
+
+// Hỏi máy chủ xem tài khoản có phải Admin không. Chỉ trả về false khi máy chủ trả lời rõ là không;
+// mất mạng hoặc chưa cài hàm is_admin thì vẫn cho vào, vì quyền ghi luôn do Supabase kiểm tra lại.
+async function hasAdminRight() {
+  try {
+    const { data, error } = await Promise.race([
+      sb.rpc("is_admin"),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Quá thời gian chờ")), 6000))
+    ]);
+    if (error) throw error;
+    return data !== false;
+  } catch (err) {
+    console.warn("Không kiểm tra được quyền Admin:", err);
+    return true;
+  }
+}
+
+// Nhận phiên đăng nhập có sẵn; tài khoản không phải Admin thì đăng xuất và báo rõ lý do
+async function adoptSession(session) {
+  const seq = ++authSeq;
+  const ok = !!session && await hasAdminRight();
+  if (seq !== authSeq) return;
+  isAdmin = ok;
+  actor = ok ? userName(session) : "";
+  if (session && !ok) {
+    try { await sb.auth.signOut({ scope: "local" }); } catch {}
+    showToast(notAdminMsg(userName(session)), "error", { label: "Đăng nhập lại", fn: openLoginModal }, 12000);
+  }
+}
+
 async function checkAuthSession() {
   if (!sb) { renderToolbar(); return; }
   try {
     const { data: { session } } = await sb.auth.getSession();
-    isAdmin = !!session;
-    actor = session?.user?.email || session?.user?.id || "";
+    await adoptSession(session);
   } catch (err) {
     console.warn("Không kiểm tra được phiên đăng nhập:", err);
   }
+  authReady = true;
   renderToolbar();
 }
 
 // Tự cập nhật khi phiên đăng nhập hết hạn / đăng nhập ở tab khác
 if (sb) {
   sb.auth.onAuthStateChange((event, session) => {
+    // Lúc mở trang và lúc bấm Đăng nhập đã có checkAuthSession / handleAdminLogin xử lý
+    if (!authReady || loggingIn) return;
     const was = isAdmin;
-    if (was && actor!==(session?.user?.email||session?.user?.id||"") && typeof clearAccount === "function") clearAccount();
-    isAdmin = !!session;
-    actor = session?.user?.email || session?.user?.id || "";
-    if (was === isAdmin) return;
-    setTimeout(() => {
+    if (session ? was && actor === userName(session) : !was) return;
+    if (was) clearAccount();
+    isAdmin = false;
+    actor = "";
+    // Không gọi Supabase ngay trong hàm này (thư viện đang giữ khóa phiên đăng nhập)
+    setTimeout(async () => {
+      await adoptSession(session);
       renderToolbar();
       if (dataReady) applyFilter();
       if (activeProductId) renderModal();
-      if (was && !isAdmin && !manualLogout) {
+      if (was && !session && !manualLogout) {
         showToast("Phiên đăng nhập Admin đã hết hạn.", "error", { label: "Đăng nhập lại", fn: openLoginModal });
       }
       manualLogout = false;
@@ -1299,14 +1336,26 @@ async function handleAdminLogin(e) {
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
 
-  let error = null;
+  let error = null, allowed = false;
+  loggingIn = true;
+  authSeq++;
   try {
     ({ error } = await sb.auth.signInWithPassword({ email, password }));
+    if (!error) {
+      allowed = await hasAdminRight();
+      if (!allowed) await sb.auth.signOut({ scope: "local" });
+    }
   } catch (err) { error = err; }
+  loggingIn = false;
   btn.disabled = false; btn.textContent = "Đăng nhập";
 
   if (error) {
     errEl.textContent = "Đăng nhập thất bại: " + friendlyError(error);
+    errEl.style.display = "block";
+    return;
+  }
+  if (!allowed) {
+    errEl.textContent = notAdminMsg(email);
     errEl.style.display = "block";
     return;
   }

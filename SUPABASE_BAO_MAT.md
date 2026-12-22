@@ -1,6 +1,6 @@
 # Khóa quyền Admin trên Supabase
 
-Trang web đang coi **bất kỳ tài khoản nào đăng nhập được** là Admin. Nếu Supabase còn cho phép tự đăng ký, người ngoài có thể tự tạo tài khoản rồi sửa/xóa sản phẩm, ảnh, tài liệu. Làm 3 bước dưới đây (khoảng 10 phút) trên trang quản trị Supabase.
+Khi đăng nhập, trang web hỏi Supabase (hàm `is_admin` ở bước 3) xem tài khoản có phải Admin không. **Nếu chưa làm bước 3, mọi tài khoản đăng nhập được đều là Admin**; khi Supabase còn cho phép tự đăng ký, người ngoài có thể tự tạo tài khoản rồi sửa/xóa sản phẩm, ảnh, tài liệu. Làm 3 bước dưới đây (khoảng 10 phút) trên trang quản trị Supabase.
 
 > Khóa `sb_publishable_...` nằm trong `index.html` là khóa công khai, để lộ là bình thường. Thứ bảo vệ dữ liệu là **quy tắc phân quyền (RLS)** ở bước 3.
 
@@ -108,7 +108,20 @@ order by schemaname, tablename, cmd;
 
 1. Mở web, **không đăng nhập**: xem sản phẩm, ảnh, PDF bình thường.
 2. Đăng nhập bằng email Admin: sửa giá, tải ảnh → lưu được.
-3. (Tùy chọn) Tạo tạm 1 user khác trong **Authentication → Users**, đăng nhập thử → khi lưu sẽ báo *"Tài khoản không có quyền thực hiện thao tác này"*. Thử xong thì xóa user đó.
+3. (Tùy chọn) Tạo tạm 1 user khác trong **Authentication → Users**, đăng nhập thử → trang báo *"Tài khoản … chưa có trong danh sách Admin"* và không mở chế độ Admin. Thử xong thì xóa user đó.
 
 Thêm Admin mới sau này: tạo user ở **Authentication → Users**, rồi chạy
 `insert into public.admin_users (email) values ('email-moi@congty.vn');`
+
+## Báo "chưa có trong danh sách Admin"?
+
+Xem tài khoản nào đã là Admin:
+
+```sql
+select u.email,
+       exists (select 1 from public.admin_users a
+               where lower(a.email) = lower(u.email)) as la_admin
+from auth.users u;
+```
+
+Email nào hiện `false` mà đúng là Admin thì thêm bằng câu `insert` ở trên, rồi đăng nhập lại.
