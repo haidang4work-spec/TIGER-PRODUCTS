@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/san-pham/:slug", "destination": "/api/product?slug=:slug" },
+    { "source": "/san-pham/:slug/", "destination": "/api/product?slug=:slug/" },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" }
+  ]
+}
