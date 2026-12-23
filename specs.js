@@ -58,3 +58,4 @@ references["LWU-B200"]={source:tigerSite+"vi/vnm/product/vacuum-insulated-produc
 references["LXB-A100"]={source:tigerSite+vacuum+"lxb-a-a/",spec:{"Ngăn cơm":"0,5 L","Xuất xứ":cn}};
 references["JPD-A06W"]={source:tigerSite+rice+"jpd-a-w/",spec:{"Công suất":"705 W","Xuất xứ":jp}};
 Object.assign(swatches,{HD:["Xám đậm","46464b"],WW:["Trắng ấm","f6f4eb"],AC:["Xanh nước","80c8d0"],KO:["Đen","222222"],WR:["Trắng vỏ sò","fff7ed"],PR:["Hồng","e8afbd"],AR:["Xanh trời","9ed8ed"],CR:["Be","cbae81"],GR:["Xanh ô liu","81865e"],KR:["Đen","242324"],KZ:["Đen đá","393a3d"],PI:["Hồng tím","e8c5d9"],AH:["Xanh hoa","9fc7e8"],GZ:["Xanh rêu","5c7560"],YE:["Hổ Bengal","edab53"],HC:["Tê giác","90969b"],WT:["Rùa","e1e5d3"],CT:["Sóc","d2b18a"],AT:["Cá voi","a1d1e5"],HT:["Tê giác","9da1a4"],GT:["Nai","9bbdab"],WU:["Hươu cao cổ","eee0c8"],AS:["Rùa","a3cce2"],WS:["Cá voi","e1eef4"]});
+if (typeof module !== "undefined" && module.exports) module.exports = { references, swatches, tigerSite };

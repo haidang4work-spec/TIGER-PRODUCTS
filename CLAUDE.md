@@ -17,9 +17,10 @@ Nếu plugin chưa được bật trong phiên, nói rõ với người dùng th
 
 ## Cấu trúc dự án
 
-- `index.html`: toàn bộ trang (HTML, CSS, JS trong một file). Danh sách gốc nằm trong `RAW_PRODUCTS`.
+- `index.html`: trang thư viện (HTML, CSS, JS chính), dùng thêm `catalog.js`, `manage.js`, `specs.js`.
+- `products-data.js`: dữ liệu gốc dùng chung cho trình duyệt và máy chủ: `RAW_PRODUCTS`, `LOCAL_IMAGE_KEYS`, `PRICE_LIST_LABEL` (kỳ bảng giá).
 - Dữ liệu sống (giá cập nhật, ảnh, tài liệu) lưu trên Supabase: bảng `products`, `product_images`; kho file `product-photos`, `product-manuals`. Chỉ Admin đăng nhập mới được ghi.
-- `images/products/`: ảnh mặc định, tên file `MÃ_MÀU.jpg` (chữ và số in hoa, ví dụ `JNP1000_FK.jpg`). Chỉ hiện khi sản phẩm chưa có dòng ảnh nào trên Supabase; danh sách tên nằm trong `LOCAL_IMAGE_KEYS` ở `index.html`, thêm ảnh mới thì cập nhật cả hai.
+- `images/products/`: ảnh mặc định, tên file `MÃ_MÀU.jpg` (chữ và số in hoa, ví dụ `JNP1000_FK.jpg`). Chỉ hiện khi sản phẩm chưa có dòng ảnh nào trên Supabase; danh sách tên nằm trong `LOCAL_IMAGE_KEYS` ở `products-data.js`, thêm ảnh mới thì cập nhật cả hai.
 - `SUPABASE_BAO_MAT.md`: hướng dẫn khóa quyền Admin trên Supabase.
 
 ## Kiểm tra thay đổi
