@@ -3,8 +3,11 @@
   "functions": {
     "api/*.js": { "includeFiles": "index.html" }
   },
-  "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/san-pham/:slug", "destination": "/api/product?slug=:slug" }
+  "routes": [
+    { "src": "^/$", "dest": "/api/browse" },
+    { "src": "^/sitemap\\.xml$", "dest": "/api/sitemap" },
+    { "src": "^/san-pham/([^/]+)/?$", "dest": "/api/product?slug=$1" },
+    { "handle": "filesystem" },
+    { "src": "^/([a-z0-9-]+)/?$", "dest": "/api/browse?category=$1" }
   ]
 }

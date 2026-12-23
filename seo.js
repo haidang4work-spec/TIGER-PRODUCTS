@@ -98,7 +98,62 @@ function localPhoto(p){
 }
 // The original variant keeps the shortest model link; extra colours use their code.
 // IDs are only used as a tie-breaker. Never allocate synthetic database IDs.
-function routes(rows){
+// Category keys remain the administrator's original keys. Labels can change independently.
+const categorySlugs=new Map([["Máy xay","may-xay-sinh-to"],["Hộp đựng cơm","hop-com-giu-nhiet"]]);
+const thermalGroup="@all:binh-giu-nhiet";
+function groups(rows,catName){
+  const categories=new Map(),byCategoryPath=new Map();
+  const keys=[...new Set(rows.map(p=>p.cat).filter(Boolean))].sort();
+  const thermals=keys.filter(k=>/^Bình giữ nhiệt\s/i.test(k));
+  function add(key,name,path,members,parent){
+    const base=path;
+    for(let n=2;byCategoryPath.has(path);n++)path=base+"-"+n;
+    const group={key,name,path,members:new Set(members),parent};
+    categories.set(key,group);
+    byCategoryPath.set(path,group);
+    return group;
+  }
+  // A landing page, never a new category in the database or the admin editor.
+  const parent=thermals.length>1&&!keys.includes(thermalGroup)&&!keys.some(k=>slug(k)==="binh-giu-nhiet")
+    ?add(thermalGroup,"Bình giữ nhiệt","/binh-giu-nhiet",thermals):null;
+  for(const key of keys){
+    let name=catName(key)||key;
+    if(name==="Máy xay")name="Máy xay sinh tố";
+    const part=categorySlugs.get(key)||slug(key)||"khac";
+    const safe=/^(api|san-pham|images|lib|admin|index|_vercel)$/.test(part)?"danh-muc-"+part:part;
+    add(key,name,"/"+safe,[key],thermals.includes(key)?parent:null);
+  }
+  return {categories,byCategoryPath};
+}
+function breadcrumb(url,items){
+  return {"@type":"BreadcrumbList","@id":url+"#breadcrumb",itemListElement:
+    [{name:"Thư viện sản phẩm Tiger",path:"/"},...items].filter(Boolean).map((x,i)=>({
+      "@type":"ListItem",position:i+1,name:x.name,item:origin+x.path
+    }))};
+}
+function collection(group,rows,links){
+  const home=metadata();
+  if(!group)return home;
+  const url=origin+group.path;
+  const name=group.name+" Tiger";
+  const title=shorten(name,85)+" | Thư viện sản phẩm";
+  const ids=new Set(rows.filter(p=>group.members.has(p.cat)).map(p=>p.id));
+  const entries=[...links.byPath.values()].filter(e=>ids.has(e.id));
+  const codes=[...new Set(entries.map(e=>e.code))].filter(Boolean);
+  const examples=codes.slice(0,4).join(", ");
+  const description=shorten("Tra cứu "+name+" theo mã sản phẩm"+(examples?" ("+examples+")":"")+". Xem hình ảnh, thông số, tài liệu hướng dẫn và giá tham khảo.",159);
+  const list={"@type":"ItemList",numberOfItems:entries.length,itemListElement:entries.map((e,i)=>({
+    "@type":"ListItem",position:i+1,url:origin+e.path,name:[e.code,e.color].filter(Boolean).join(" ")
+  }))};
+  const schema={"@context":"https://schema.org","@graph":[
+    {"@type":"CollectionPage",name,url,description,inLanguage:"vi-VN",mainEntity:list,breadcrumb:{"@id":url+"#breadcrumb"}},
+    breadcrumb(url,[group.parent,group])
+  ]};
+  return {...home,title,description,url,schema};
+}
+
+function routes(rows,catName=k=>k){
+  const groupIndex=groups(rows,catName);
   const byPath=new Map(),byKey=new Map();
   const key=(id,size)=>id+":"+(size||0);
   for(const row of [...rows].sort((a,b)=>a.id-b.id)){
@@ -108,11 +163,11 @@ function routes(rows){
       let path=base;
       if(byPath.has(path))path+="-"+(slug(row.color)||row.id);
       while(byPath.has(path))path+="-"+row.id;
-      const entry={path,id:row.id,size};
+      const entry={path,id:row.id,size,code,color:row.color,group:groupIndex.categories.get(row.cat)};
       byPath.set(path,entry);byKey.set(key(row.id,size),entry);
     }
   }
-  return {byPath,get(id,size){return byKey.get(key(id,size))||byKey.get(key(id,0))||byKey.get(key(id,10))}};
+  return {...groupIndex,byPath,get(id,size){return byKey.get(key(id,size))||byKey.get(key(id,0))||byKey.get(key(id,10))}};
 }
 function metadata(p,entry,facts,color,category,photos){
   const url=origin+(entry?.path||"/");
@@ -127,7 +182,9 @@ function metadata(p,entry,facts,color,category,photos){
   const fields=Object.entries(facts).filter(([k,v])=>k&&v);
   const note=highlightLines(p).filter(line=>!/^JNV-A(10|18)V\s*:/i.test(line))[0]||"";
   const body=[color&&color!=="—"?"Màu "+color:"",...fields.slice(0,3).map(([k,v])=>k+" "+v)].filter(Boolean).join(", ");
-  const info=[name,body,note||("Thông tin "+category.toLowerCase()+" trong thư viện sản phẩm Tiger Việt Nam")].filter(Boolean).join(". ");
+  const details=[images.length?"hình ảnh":"",p.manualUrl?"sách hướng dẫn":"",web(p.videoUrl)?"video hướng dẫn":"","các mẫu liên quan"].filter(Boolean);
+  const fallback="Xem "+details.join(", ")+" trong nhóm "+category+".";
+  const info=[name,body,note||fallback].filter(Boolean).join(". ");
   const description=shorten(compact(info),160);
   const product={"@type":"Product","@id":url+"#product",url,name,description,model:code,
     brand:{"@type":"Brand",name:"Tiger"},sku:[code,p.color].filter(Boolean).join(" "),category};
@@ -137,10 +194,8 @@ function metadata(p,entry,facts,color,category,photos){
   const amount=Number(String(p.vat||"").replace(/[.,\s]/g,""));
   // No purchase, rating or stock claims. Only show the published VAT-inclusive price.
   if(Number.isSafeInteger(amount)&&amount>0)product.offers={"@type":"Offer",url,price:amount,priceCurrency:"VND",name:"Giá tham khảo đã gồm VAT"};
-  const crumbs={"@type":"BreadcrumbList","@id":url+"#breadcrumb",itemListElement:[
-    {"@type":"ListItem",position:1,name:"Thư viện sản phẩm Tiger",item:origin+"/"},
-    {"@type":"ListItem",position:2,name,item:url}
-  ]};
+  const group=entry?.group;
+  const crumbs=breadcrumb(url,[group?.parent,group,{name,path:entry.path}]);
   return {url,title,description,image:images[0]||origin+"/tiger-logo.png",alt:images.length?name:"Tiger Việt Nam",type:"product",schema:{"@context":"https://schema.org","@graph":[product,crumbs]}};
 }
 function head(m){
@@ -152,6 +207,6 @@ function head(m){
     ...Object.entries(pairs).map(([k,v])=>'<meta data-tiger-seo '+(k.startsWith("og:")?"property":"name")+'="'+k+'" content="'+escape(v)+'">'),
     '<script data-tiger-seo type="application/ld+json">'+JSON.stringify(m.schema).replace(/</g,"\\u003c")+'</script>'].join("\n");
 }
-return {origin,escape,web,metadata,head,localPhoto,highlightLines,routes,createView};
+return {origin,escape,web,metadata,head,localPhoto,highlightLines,routes,collection,thermalGroup,createView};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=TigerSEO;

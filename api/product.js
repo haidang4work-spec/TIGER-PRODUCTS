@@ -2,23 +2,25 @@
 const {catalogue,template,respond}=require("../lib/catalogue.js");
 const {escape:e,head,highlightLines,web}=require("../seo.js");
 
-function render({p,meta,code,category,color,facts,priceLabel}){
+const {related,choices}=require("../catalogue-view.js");
+function render({p,meta,code,category,color,facts,priceLabel,products,links,view}){
   // Populate the same modal the browser uses. Its controls and admin lifecycle stay client-side.
   const image=p.photos[0];
   const stage=image?'<img src="'+e(image)+'" alt="'+e(meta.alt)+'" fetchpriority="high" decoding="async" draggable="false">':"";
   const price=p.vat?e(p.vat)+' ₫ <small>đã gồm VAT 8%</small>':"Chưa cập nhật giá";
   const rows=Object.entries(facts).map(([k,v])=>"<dt>"+e(k)+"</dt><dd>"+e(v)+"</dd>").join("");
-  const factsHTML='<div class="mainPrice">'+price+'</div>'+(p.noVat?'<small>Trước VAT '+e(p.noVat)+' ₫</small>':"")+(rows?"<dl>"+rows+"</dl>":"");
+  const factsHTML='<div class="mainPrice">'+price+'</div>'+(p.noVat?'<small>Trước VAT '+e(p.noVat)+' ₫</small>':"")+choices(p,products,view,links)+(rows?"<dl>"+rows+"</dl>":"");
   const lines=highlightLines(p).map(line=>"<li>"+e(line)+"</li>").join("");
   const notes=lines?'<div class="highlight-box"><div class="highlight-header"><h3>★ Điểm nổi bật của sản phẩm</h3></div><ul class="highlight-list">'+lines+'</ul></div>':"";
   const docs=[[p.manualUrl,"Sách hướng dẫn"],[p.videoUrl,"Video hướng dẫn"]]
     .filter(([url])=>web(url)).map(([url,name])=>'<a class="btn btn-sm btn-ghost" href="'+e(web(url))+'" rel="noopener noreferrer">'+name+"</a>").join(" ");
   const slots={mTitle:e(p.name),mMeta:e([category,code,color].join(" · ")),mPrices:e(priceLabel),
+    relatedLinks:related(p,products,view,links),
     stageArea:stage,factBox:factsHTML,highlightContainer:notes,docsContainer:docs};
   return template
     .replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/,()=>head(meta))
     .replace('class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mTitle"','class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="mTitle"')
-    .replace(/id="(mTitle|mMeta|mPrices|stageArea|factBox|highlightContainer|docsContainer)">/g,(match,id)=>match+slots[id])
+    .replace(/id="(mTitle|mMeta|relatedLinks|mPrices|stageArea|factBox|highlightContainer|docsContainer)">/g,(match,id)=>match+slots[id])
     .replace('<div class="modal-title-group">','<div class="modal-title-group"><noscript><a href="/">Thư viện sản phẩm Tiger</a></noscript>');
 }
 function notFound(res){

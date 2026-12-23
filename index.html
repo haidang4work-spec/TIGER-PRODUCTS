@@ -552,6 +552,31 @@
       .toast { left: 10px; right: 10px; bottom: 10px; max-width: none; }
       .hide-mobile { display: none; }
     }
+    /* Links use the existing captions. No extra rows or panels until a visitor opens the menu. */
+    .catalogLink { color: inherit; text-decoration: none; }
+    .catalogLink:hover, .catalogLink:focus-visible, #mMeta:hover, #relatedMenu[open] #mMeta { text-decoration: underline; }
+    #relatedMenu { position:relative; min-width:0; }
+    #mMeta { cursor:pointer; list-style:none; font-size:12.5px; color:var(--muted); margin-top:2px; }
+    #mMeta::-webkit-details-marker { display:none }
+    #relatedLinks { position:absolute; z-index:20; top:calc(100% + 6px); left:0; overflow:auto; max-height:min(49vh,322px);
+      width:min(330px,calc(100vw - 76px)); padding:6px; border-radius:12px; background:white; box-shadow:0 6px 26px #0a325733; border:1px solid var(--border) }
+    #relatedLinks a,#relatedLinks strong { display:block; font-size:13px; padding:9px 10px; border-radius:7px; overflow-wrap:anywhere }
+    #relatedLinks a { text-decoration:none; color:var(--primary); font-weight:600; }
+    #relatedLinks a:hover,#relatedLinks a:focus-visible { background:var(--primary-light); }
+    #relatedLinks strong { margin-top:3px; padding-bottom:4px; color:var(--muted); font-size:12px; }
+    #relatedLinks .categoryJump { border-bottom:1px solid var(--border); border-radius:0; }
+    #factBox .choice[aria-current=true] { background:var(--primary-light); border-color:#6daddb; }
+    /* Compact server markup while the viewer loads and for browsers without JS. */
+    @media(max-width:768px) {
+      #appContent .catalogTable, #appContent .catalogTable tbody { display:block; }
+      #appContent .catalogTable thead, #appContent .catalogTable .seq { display:none; }
+      #appContent .catalogTable tr { display:grid; grid-template-columns:min(25vw,92px) minmax(0,1fr); padding:10px; gap:4px 10px; border-bottom:1px solid var(--border); }
+      #appContent .catalogTable td { display:block; padding:0; border:0; grid-column:2; text-align:left; overflow-wrap:anywhere; }
+      #appContent .catalogTable td:nth-child(2) { grid-column:1; grid-row:1/9; }
+      #appContent .catalogTable td.col-cat { grid-row:1; }
+      #appContent .catalogTable .actions { max-width:none; }
+      #appContent .catalogTable .thumb-box { width:100%; height:90px; }
+    }
   </style>
 <link rel="stylesheet" href="/library.css">
 </head>
@@ -560,7 +585,7 @@
 <header>
   <div class="header-top">
     <div class="brand">
-      <img src="/tiger-logo.png" alt="Tiger Việt Nam" decoding="async"><div><h1>Thư viện sản phẩm</h1>
+      <img src="/tiger-logo.png" alt="Tiger Việt Nam" decoding="async"><div><h1><a class="catalogLink" id="catalogHome" href="/">Thư viện sản phẩm</a></h1>
       <p>Tiger Marketing Việt Nam <span class="price-label" id="priceLabel"></span></p></div>
     </div>
     <div class="toolbar-actions" id="toolbarActions"></div>
@@ -649,7 +674,10 @@
     <div class="modal-header">
       <div class="modal-title-group">
         <h2 id="mTitle"></h2>
-        <p id="mMeta"></p>
+        <details id="relatedMenu">
+          <summary title="Xem danh mục và sản phẩm liên quan" id="mMeta"></summary>
+          <nav aria-label="Sản phẩm liên quan" id="relatedLinks"></nav>
+        </details>
       </div>
       <button class="close-btn" onclick="closeModal()" title="Đóng (Esc)">&times;</button>
     </div>
@@ -830,6 +858,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/seo.js"></script>
+<script src="/catalogue-view.js"></script>
 <script>
 // =========================================================================
 // 1. CẤU HÌNH
@@ -1895,13 +1924,20 @@ async function uploadSlotFile(productId, slot, file) {
 // =========================================================================
 // 10. BỘ LỌC, URL & HIỂN THỊ DANH SÁCH
 // =========================================================================
+function activeCategory(){
+  return seoRoutes.categories.get(document.getElementById("categoryFilter").value);
+}
 function initCategories() {
   const sel = document.getElementById("categoryFilter");
   const datalist = document.getElementById("categoryDatalist");
-  const currentVal = sel.dataset.pending || sel.value;
+  seoRoutes=TigerSEO.routes(PRODUCTS,catName);
+  const landing=!dataReady&&seoRoutes.byCategoryPath.get(location.pathname.replace(/\/$/,""));
+  const currentVal = sel.dataset.pending || landing?.key || sel.value;
   const cats = categoryKeys();
   sel.innerHTML = option("", "Tất cả danh mục")+cats.map(c=>option(c,catName(c))).join("");
-  if (cats.includes(currentVal)) sel.value = currentVal;
+  const parent=seoRoutes.categories.get(TigerSEO.thermalGroup);
+  if(parent&&currentVal===parent.key)sel.innerHTML+=option(parent.key,parent.name);
+  if(cats.includes(currentVal)||currentVal===parent?.key)sel.value=currentVal;
   delete sel.dataset.pending;
 
   datalist.innerHTML = cats.map(c => `<option value="${esc(c)}"></option>`).join("");
@@ -1944,8 +1980,13 @@ function syncFiltersToUrl() {
     const v = document.getElementById(id).value.trim();
     if (v && !(key === "sort" && v === "default")) params.set(key, v);
   });
+  const group=activeCategory();
+  // Leave direct product and historical hash links intact until openFromHash resolves them.
+  const detail=location.pathname.startsWith("/san-pham/")||/^#sp-/.test(location.hash);
+  if(group&&!detail)params.delete("cat");
+  const base=detail?location.pathname:(group?.path||"/");
   const qs = params.toString();
-  const url = location.pathname + (qs ? "?" + qs : "") + location.hash;
+  const url = base + (qs ? "?" + qs : "") + location.hash;
   try { history.replaceState(history.state, "", url); } catch {}
 }
 
@@ -1953,6 +1994,7 @@ function applyFilter() {
   const rawQ = document.getElementById("searchInput").value.trim();
   const q = clean(rawQ);
   const cat = document.getElementById("categoryFilter").value;
+  const group=activeCategory();
   const priceRange = document.getElementById("priceFilter").value;
   const imgState = document.getElementById("imageFilter").value;
   const sortBy = document.getElementById("sortBy").value;
@@ -1963,7 +2005,7 @@ function applyFilter() {
   const ranking=new Map();
 
   filteredProducts = PRODUCTS.filter(p => {
-    if (cat && p.cat !== cat) return false;
+    if (cat && !(group?group.members.has(p.cat):p.cat===cat)) return false;
     if(!scopeMatch(p)) return false;
     const score=matchProduct(p,q);
     if (!score) return false;
@@ -2015,45 +2057,27 @@ function setView(mode) {
 }
 
 // Bấm tiêu đề cột để sắp xếp
-const SORT_COLUMNS = {
-  stt: ["default", "default"],
-  name: ["name-asc", "name-desc"],
-  code: ["code-asc", "code-desc"],
-  price: ["price-asc", "price-desc"]
-};
+const {SORT_COLUMNS}=TigerList;
 function sortByColumn(col) {
   const [asc, desc] = SORT_COLUMNS[col];
   const sel = document.getElementById("sortBy");
   sel.value = sel.value === asc ? desc : asc;
   applyFilter();
 }
-function sortHeader(col, label, extraClass = "") {
-  const cur = document.getElementById("sortBy").value;
-  const [asc, desc] = SORT_COLUMNS[col];
-  const sorted = cur === asc || cur === desc;
-  const ind = !sorted ? "⇅" : (cur === desc ? "▼" : "▲");
-  return `<th class="sortable ${sorted ? "sorted" : ""} ${extraClass}" onclick="sortByColumn('${col}')" title="Bấm để sắp xếp">${label}<span class="sort-ind">${ind}</span></th>`;
-}
-
-function codeBadge(p) {
-  return `<span class="code-badge copyable" title="Bấm để sao chép mã" data-code="${esc(viewCode(p))}" onclick="event.stopPropagation(); copyCode(this)">${esc(viewCode(p))}</span>`;
-}
 function copyCode(el) {
   const code = el.dataset.code || "";
   copyText(code, `Đã sao chép mã ${code}`);
 }
-function imgTag(src, alt) {
-  const s = safeUrl(src);
-  return s ? `<img src="${esc(s)}" alt="${esc(alt)}" loading="lazy" decoding="async" />` : "";
-}
-
 // Always resolve a real link, including when the catalogue is filtered.
 let seoRoutes=TigerSEO.routes([]);
 function detailPath(id,size=activeSize){
   return seoRoutes.get(id,size)?.path||"/";
 }
 function visitProduct(e,id,size){
-  if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return true;
+  if(!dataReady||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return true;
+  if(size&&id===activeProductId&&combined(findProduct(id))){
+    e.preventDefault();selectSize(size);return false;
+  }
   e.preventDefault();
   openModal(id,size);
   return false;
@@ -2061,7 +2085,10 @@ function visitProduct(e,id,size){
 function updateProductHead(p){
   const entry=p&&seoRoutes.get(p.id,p.size);
   if(p&&!entry)return;
-  const meta=p?TigerSEO.metadata(p,entry,specs(p),colorText(p),catName(p.cat),getGallery(p.id)):TigerSEO.metadata();
+  const group=activeCategory();
+  document.getElementById("catalogHome").textContent=group?group.name:"Thư viện sản phẩm";
+  const meta=p?TigerSEO.metadata(p,entry,specs(p),colorText(p),catName(p.cat),getGallery(p.id)):
+    TigerSEO.collection(group,PRODUCTS,seoRoutes);
   if(entry&&location.pathname!==entry.path&&topOverlay()?.id==="product"){
     try{history.replaceState(history.state,"",entry.path+location.search)}catch{}
   }
@@ -2070,10 +2097,6 @@ function updateProductHead(p){
   document.head.querySelectorAll("[data-tiger-seo]").forEach(node=>node.remove());
   document.head.insertAdjacentHTML("beforeend",html);
   updateProductHead.last=html;
-}
-function imageText(p,slot=0){
-  const label=colorInfo(p)[0];
-  return [p.name,label&&"màu "+label,slot>0?"ảnh "+(slot+1):""].filter(Boolean).join(" · ");
 }
 function openModal(productId, size, resume=false) {
   const target=findProduct(productId);
@@ -3091,12 +3114,20 @@ async function applyImport() {
 
 // =========================================================================
 // 16. PHÍM TẮT & KHỞI ĐỘNG
+for(const type of ["pointerdown","focusin"])document.addEventListener(type,e=>{
+  const menu=document.getElementById("relatedMenu");
+  if(menu.open&&!menu.contains(e.target))menu.open=false;
+});
 // =========================================================================
 document.addEventListener("keydown", e => {
   const top = topOverlay();
   const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
 
   if (e.key === "Escape") {
+    if(top?.id==="product"&&document.getElementById("relatedMenu").open){
+      document.getElementById("relatedMenu").open=false;
+      document.getElementById("mMeta").focus();return;
+    }
     if (e.target.id === "highlightTextarea") { cancelEditHighlight(); return; }
     if (top) { e.preventDefault(); (OVERLAY_CLOSERS[top.id] || (() => requestClose(top.id)))(); }
     else if (e.target.id === "searchInput" && e.target.value) { e.target.value = ""; applyFilter(); }
@@ -3165,7 +3196,11 @@ function openFromHash(resume=false) {
   if(!legacy?.[1]&&!entry&&!path.startsWith("/san-pham/"))return;
   const id=Number(legacy?.[1]||entry?.id);
   const size=Number(legacy?.[2]||entry?.size||0);
-  if(!resume)try{history.replaceState({tigerDepth:0},"","/"+location.search)}catch{}
+  if(!resume)try{
+    const params=new URLSearchParams(location.search), group=activeCategory();
+    if(group)params.delete("cat");
+    history.replaceState({tigerDepth:0},"",(group?.path||"/")+(params.size?"?"+params:""));
+  }catch{}
   if(findProduct(id))openModal(id,size,resume);
   else{
     document.getElementById("modalBackdrop").classList.remove("open");

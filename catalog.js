@@ -1,12 +1,13 @@
 "use strict";
 const el=id=>document.getElementById(id);
 const option=(v,t,sel=false)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc(t)}</option>`;
-const plain=(t,handler,cl='btn btn-ghost btn-sm',extra='')=>`<button type="button" class="${cl}" onclick="${handler}" ${extra}>${esc(t)}</button>`;
-const outLink=(url,t,cl="btn btn-ghost btn-sm")=>safeUrl(url)?`<a class="${cl}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`:"";
+const {plain,outLink,imgTag}=TigerList;
+const imageText=(p,slot=0)=>TigerList.imageText(p,displayView,slot);
 const loadList=k=>{try{let list=JSON.parse(safeGet(k));if(Array.isArray(list))return list.filter(Number.isInteger)}catch{}return []};
 let scope="all", favorites=loadList("tiger_saved"), recent=loadList("tiger_recent"), compare=[], focusBeforePanel;
 let catalog={models:{},variants:{},cats:[],date:""};
-const {modelKey,model,variant,catName,manualLink,legacyNote,ownContent,shown,combined,familyCode,edition,viewCode,specs,colorInfo,colorText} = TigerSEO.createView(()=>catalog,findProduct,references,swatches);
+const displayView=TigerSEO.createView(()=>catalog,findProduct,references,swatches);
+const {modelKey,model,variant,catName,manualLink,legacyNote,ownContent,shown,combined,familyCode,edition,viewCode,specs,colorInfo,colorText} = displayView;
 function categoryKeys(){
   return [...new Set([...catalog.cats.map(c=>c.key),...PRODUCTS.map(p=>p.cat)].filter(Boolean))];
 }
@@ -27,10 +28,6 @@ function selectSize(n){
   try{history.replaceState(history.state,"",detailPath(activeProductId)+location.search)}catch{}
   renderFacts(shown(findProduct(activeProductId)));
   if(!isEditingHighlight)renderHighlightSection();
-}
-function swatch(p){
-  const [label,h]=colorInfo(p);
-  return `<span class="tone">${/^[a-f0-9]{6}$/i.test(h)?'<i style="background:#'+h+'"></i>':''}${esc(p.color||'—')}${label?'<small>'+esc(label)+'</small>':''}</span>`;
 }
 function clean(v){
   return normalizeText(String(v||"")).replace(/(\d),(\d)/g,'$1.$2')
@@ -92,53 +89,25 @@ el('searchInput').addEventListener('keydown',e=>{
 });
 document.addEventListener('focusin',e=>{if(!e.target.closest('.search-box'))el('suggestions').hidden=true});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search-box'))el('suggestions').hidden=true});
-function renderBadges(p){
-  return `<span class="mini-badges">${p.highlights?.trim()?plain('Điểm nổi bật','openModal('+p.id+')','tag-pill tag-hl'):''}
-   ${outLink(p.manualUrl,'PDF','tag-pill tag-pdf')||(isAdmin&&p.originalManual?.trim()?plain("PDF · Kiểm tra","openModal("+p.id+")","tag-pill tag-vid"):"")}
-   ${safeUrl(p.videoUrl)?plain("▶ Video","videoFor("+p.id+")","tag-pill tag-vid"):''}</span>`;
-}
 function videoFor(id){
   const p=shown(findProduct(id));
   if(!parseVideoEmbed(p.videoUrl))return window.open(safeUrl(p.videoUrl),"_blank","noopener,noreferrer");
   openModal(id);toggleVideoPlayer();el('docsContainer').scrollIntoView({block:"nearest"});
 }
-function itemButtons(id,size=0){
-  const isFav=favorites.includes(id),key=size?id+"-"+size:id,checked=compare.includes(key);
-  const choose=combined(findProduct(id))&&!size;
-  return `<div class="actions">
-   ${plain(isFav?'♥':'♡','fav('+id+')','heart',`aria-label="Yêu thích" title="Yêu thích" aria-pressed="${isFav}"`)}
-   ${choose?plain("Chọn dung tích","openModal("+id+")","compareBtn"):plain(checked?"✓ Đã chọn":"+ So sánh","pick('"+key+"')","compareBtn",`aria-pressed="${checked}"`)}
-   ${isAdmin?plain("Sửa","openProductFormModal("+id+")")+plain("Nhân bản","duplicate("+id+")"):""}</div>`;
-}
 function renderList(){
   if(!dataReady)return;
-  seoRoutes=TigerSEO.routes(PRODUCTS);
+  seoRoutes=TigerSEO.routes(PRODUCTS,catName);
+  if(!activeProductId)updateProductHead(null);
   const wrap=el("appContent");
   compare=compare.filter(viewItem);dock();
   if(!filteredProducts.length){
     const msg=scope==="fav"&&!favorites.length?"Nhấn ♡ để lưu sản phẩm vào mục yêu thích.":scope==="recent"&&!recent.length?"Các sản phẩm vừa xem sẽ xuất hiện ở đây.":"Không tìm thấy sản phẩm phù hợp.";
     wrap.innerHTML=`<div class="empty-msg">${msg}<br><br>${plain("Xem tất cả","resetFilters()")}</div>`;return;
   }
-  const grid=currentView==="grid", small=isCompact();
-  const body=filteredProducts.map(shown).map(p=>{
-    p=edition(p,requestedSize(p));
-    const id=p.id,n=countImages(id),cat=esc(catName(p.cat)),facts=specs(p);
-    const preview=combined(p)&&!p.size?"JNV-A10V · 1 L  /  JNV-A18V · 1,8 L":[facts["Dung tích"],facts["Công nghệ"],facts["Công suất"]].filter(Boolean).join(" · ");
-    const thumb=`<button class="${grid?"card-img":"thumb-box"}" aria-label="Xem ${esc(p.name)}" onclick="openModal(${id})">${imgTag(getFirstImage(id),imageText(p))||"Chưa có ảnh"}${n>1?'<span class="img-count">'+n+' ảnh</span>':''}</button>`;
-    const name='<a class="'+(grid?"card-title":"prod-link")+'" style="display:inline-block" href="'+detailPath(id,p.size||0)+'" onclick="return visitProduct(event,'+id+','+(p.size||0)+')">'+esc(p.name)+'</a>';
-    const prices=`<div class="vat">${p.vat?esc(p.vat)+" ₫":'Chưa cập nhật giá'}</div>`;
-    const detail=`<div class="keySpecs">${esc(preview)}</div>`;
-    const actions=itemButtons(id,p.size),badges=renderBadges(p);
-    if(grid||small)return `<article class="${grid?'card':'lineItem'}">${thumb}<div class="card-body"><div class="card-cat">${cat}</div>${name}
-      <div class="sku">${codeBadge(p)} ${swatch(p)}</div>${detail}${badges}
-      <div class="card-prices">${prices}${p.noVat?'<small>Trước VAT '+esc(p.noVat)+' ₫</small>':''}</div>${actions}</div></article>`;
-    return `<tr><td class="seq">${id}</td><td>${thumb}</td><td>${name}${detail}${badges}</td><td class="col-cat">${cat}</td>
-      <td>${codeBadge(p)}</td><td>${swatch(p)}</td><td class="num preTax">${esc(p.noVat)||"—"}</td>
-      <td class="num">${prices}</td><td>${actions}</td></tr>`;
-  }).join("");
-  wrap.innerHTML=grid?`<div class="grid-wrap">${body}</div>`:small?body:`<div class="table-wrap"><table class="catalogTable"><thead><tr>
-    ${sortHeader("stt","STT","seq")}<th>Ảnh</th>${sortHeader("name","Tên sản phẩm")}<th class="col-cat">Danh mục</th>${sortHeader("code","Mã SP")}<th>Màu</th><th class="num preTax">Trước VAT</th>${sortHeader("price","Giá +VAT 8%","num")}<th>Thao tác</th>
-    </tr></thead><tbody>${body}</tbody></table></div>`;
+  wrap.innerHTML=TigerList.listing(filteredProducts,displayView,seoRoutes,{
+    grid:currentView==="grid",small:isCompact(),sort:el("sortBy").value,
+    isAdmin,favorites,compare,sizeFor:requestedSize,images:p=>getGallery(p.id).filter(Boolean)
+  });
 }
 function pick(id){
   if(!String(id).includes("-"))id=Number(id);
@@ -193,16 +162,16 @@ function renderFacts(p){
   el("mMeta").textContent=(idx>=0?(idx+1)+"/"+n+" · ":"")+catName(p.cat)+" · "+viewCode(p)+" · "+colorText(p);
   el("previous").hidden=el("following").hidden=n<2;
   el("mPrices").textContent=priceLabelText();
-  const family=PRODUCTS.filter(x=>x.code===p.code);
-  const colors=family.length>1?`<div class="actions">${family.map(x=>`<button class="choice" aria-pressed="${x.id===p.id}" onclick="openModal(${x.id})">${swatch(x)}</button>`).join("")}</div>`:"";
-  const sizes=combined(p)?'<div class="actions">'+[10,18].map(n=>'<a class="choice" href="'+detailPath(p.id,n)+'" aria-pressed="'+(n===p.size)+'" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();selectSize('+n+')}">'+familyCode(n)+(n===10?" · 1 L":" · 1,8 L")+'</a>' ).join("")+'</div><small>Ảnh và nội dung gốc của nhóm JNV-A10V/18V theo màu đã chọn.</small>':"";
+  el("relatedMenu").open=false;
+  el("relatedLinks").innerHTML=TigerList.related(p,PRODUCTS,displayView,seoRoutes);
+  const variants=TigerList.choices(p,PRODUCTS,displayView,seoRoutes);
   const facts=Object.entries(specs(p)),ref=references[p.code]?.source;
   el("factBox").innerHTML=`<div class="mainPrice">${p.vat?esc(p.vat)+" ₫ <small>đã gồm VAT 8%</small>":"Chưa cập nhật giá"}</div>
-    ${p.noVat?'<small>Trước VAT '+esc(p.noVat)+' ₫</small>':''}${colors}${sizes}
+    ${p.noVat?'<small>Trước VAT '+esc(p.noVat)+' ₫</small>':''}${variants}
     ${facts.length?'<dl>'+facts.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl>':''}
     ${ref?outLink(ref,"Thông số từ Tiger ↗","textBtn"):""}
     ${isAdmin?`<div class="actions">${plain("Thông số và màu","editModel("+p.id+")")}${plain("Tài liệu dùng chung","sharing("+p.id+")")}</div>`:""}`;
-  el("photoBar").innerHTML=itemButtons(p.id,p.size)+(countImages(p.id)?plain("Tải ảnh","oneImage("+p.id+",activeSlot)"):"")+(compare.length>1?plain("So sánh ngay","compareNow()","btn btn-primary btn-sm"):"");
+  el("photoBar").innerHTML=TigerList.itemButtons(p,displayView,{isAdmin,compare,favorites})+(countImages(p.id)?plain("Tải ảnh","oneImage("+p.id+",activeSlot)"):"")+(compare.length>1?plain("So sánh ngay","compareNow()","btn btn-primary btn-sm"):"");
 }
 
 function downloadBlob(blob,name){
