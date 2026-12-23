@@ -187,12 +187,14 @@ function renderList(){
     wrap.innerHTML=`<div class="empty-msg">${msg}<br><br>${plain("Xem tất cả","resetFilters()")}</div>`;return;
   }
   const grid=currentView==="grid", small=isCompact();
+  const routes=window.TigerSlug?TigerSlug.buildRoutes(PRODUCTS):[];
   const body=filteredProducts.map(shown).map(p=>{
     p=edition(p,requestedSize(p));
     const id=p.id,n=countImages(id),cat=esc(catName(p.cat)),facts=specs(p);
     const preview=combined(p)&&!p.size?"JNV-A10V · 1 L  /  JNV-A18V · 1,8 L":[facts["Dung tích"],facts["Công nghệ"],facts["Công suất"]].filter(Boolean).join(" · ");
     const thumb=`<button class="${grid?"card-img":"thumb-box"}" aria-label="Xem ${esc(p.name)}" onclick="openModal(${id})">${imgTag(getFirstImage(id),p.code)||"Chưa có ảnh"}${n>1?'<span class="img-count">'+n+' ảnh</span>':''}</button>`;
-    const name=plain(p.name,"openModal("+id+")",grid?"card-title":"prod-link");
+    const path=window.TigerSlug?TigerSlug.productPath(routes,id,p.size):"";
+    const name=path?`<a class="${grid?"card-title":"prod-link"}" href="${esc(path)}" onclick="return openFromLink(event,${id})">${esc(p.name)}</a>`:plain(p.name,"openModal("+id+")",grid?"card-title":"prod-link");
     const prices=`<div class="vat">${p.vat?esc(p.vat)+" ₫":'Chưa cập nhật giá'}</div>`;
     const detail=`<div class="keySpecs">${esc(preview)}</div>`;
     const actions=itemButtons(id,p.size),badges=renderBadges(p);
@@ -250,7 +252,12 @@ function shortVideo(url){
 }
 function copyBrief(){
   const p=edition(shown(findProduct(activeProductId)),activeSize);
-  copyText([p.name,Object.values(specs(p)).slice(0,3).join(" · "),location.origin+location.pathname+productHash(p.id)].filter(Boolean).join("\n"),"Đã sao chép bản ngắn");
+  copyText([p.name,Object.values(specs(p)).slice(0,3).join(" · "),productUrl(p.id,p.size)].filter(Boolean).join("\n"),"Đã sao chép bản ngắn");
+}
+// Bấm thường: mở popup ngay trên trang. Ctrl/Cmd/Shift/chuột giữa: để trình duyệt mở trang sản phẩm.
+function openFromLink(e,id){
+  if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return true;
+  e.preventDefault();openModal(id);return false;
 }
 function renderFacts(p){
   p=edition(p,activeSize);

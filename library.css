@@ -39,6 +39,7 @@ header{background:linear-gradient(112deg,#004989,#0764a9);padding:19px 22px;box-
 .catalogTable .thumb-box{width:76px;height:76px;background:white}
 .catalogTable .actions{max-width:137px;gap:4px}
 .catalogTable .vat{font-size:14px}
+a.prod-link,a.card-title{display:inline-block}
 .prod-link,.card-title{font-size:14px;font-weight:650;text-align:left;line-height:1.35;color:#152e45}
 .mini-badges{display:flex;margin:4px 0 0;gap:5px}
 .mini-badges:empty,.keySpecs:empty{display:none}

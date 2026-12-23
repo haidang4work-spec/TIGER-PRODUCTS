@@ -6,9 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="products-data.js"></script>
+  <script src="lib/slug.js"></script>
   <link rel="icon" type="image/png" href="favicon.png?v=2" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
   <title>Thư viện sản phẩm | Tiger Việt Nam</title>
+  <meta name="description" content="Thư viện sản phẩm Tiger Việt Nam: nồi cơm điện, bình thủy, bình giữ nhiệt, hộp cơm… kèm giá, thông số, sách hướng dẫn và video." />
+  <link rel="canonical" href="https://tigerproduct.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tiger Việt Nam" />
+  <meta property="og:locale" content="vi_VN" />
+  <meta property="og:title" content="Thư viện sản phẩm | Tiger Việt Nam" />
+  <meta property="og:description" content="Thư viện sản phẩm Tiger Việt Nam: nồi cơm điện, bình thủy, bình giữ nhiệt, hộp cơm… kèm giá, thông số, sách hướng dẫn và video." />
+  <meta property="og:url" content="https://tigerproduct.vercel.app/" />
+  <meta property="og:image" content="https://tigerproduct.vercel.app/tiger-logo.png" />
   <style>
     :root {
       --primary: #0b5394;
@@ -2208,15 +2218,23 @@ function buildShareText(p) {
   }
   if (safeUrl(p.manualUrl)) lines.push("", "Sách hướng dẫn: " + p.manualUrl);
   if (safeUrl(p.videoUrl)) lines.push((safeUrl(p.manualUrl) ? "" : "\n") + "Video hướng dẫn: " + shortVideo(p.videoUrl));
+  lines.push("", "Xem chi tiết: " + productUrl(p.id, p.size));
   return lines.join("\n");
 }
 function copyProductInfo(productId) {
   const p = shown(findProduct(productId));
   if (p) copyText(buildShareText(edition(p,activeSize)), "Đã sao chép thông tin sản phẩm — dán vào Zalo/Email để gửi");
 }
+// Link công khai /san-pham/<slug> (trang có sẵn nội dung cho Google, Zalo). Chưa có route thì dùng link #sp- cũ.
+function productPath(id, size) {
+  return window.TigerSlug ? TigerSlug.productPath(TigerSlug.buildRoutes(PRODUCTS), id, size) : "";
+}
+function productUrl(id, size) {
+  const path = productPath(id, size);
+  return path ? location.origin + path : location.origin + location.pathname + productHash(id);
+}
 function copyProductLink(productId) {
-  const url = location.origin + location.pathname + productHash(productId);
-  copyText(url, "Đã sao chép link sản phẩm");
+  copyText(productUrl(productId, activeSize), "Đã sao chép link sản phẩm");
 }
 
 // =========================================================================
