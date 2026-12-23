@@ -5,9 +5,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="icon" type="image/png" href="favicon.png?v=2" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
-  <title>Thư viện sản phẩm | Tiger Việt Nam</title>
+  <link rel="icon" type="image/png" href="/favicon.png?v=2" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+  <!--seo:start-->
+<title data-tiger-seo>Thư viện sản phẩm | Tiger Việt Nam</title>
+<link data-tiger-seo rel="canonical" href="https://tigerproduct.vercel.app/">
+<meta data-tiger-seo property="og:locale" content="vi_VN">
+<meta data-tiger-seo property="og:site_name" content="Tiger Việt Nam">
+<meta data-tiger-seo property="og:type" content="website">
+<meta data-tiger-seo property="og:title" content="Thư viện sản phẩm | Tiger Việt Nam">
+<meta data-tiger-seo property="og:description" content="Tra cứu sản phẩm Tiger Việt Nam theo mã, dung tích và công nghệ. So sánh thông số, xem hình ảnh, giá tham khảo và hướng dẫn sử dụng.">
+<meta data-tiger-seo property="og:url" content="https://tigerproduct.vercel.app/">
+<meta data-tiger-seo property="og:image" content="https://tigerproduct.vercel.app/tiger-logo.png">
+<meta data-tiger-seo property="og:image:alt" content="Tiger Việt Nam">
+<meta data-tiger-seo name="twitter:card" content="summary_large_image">
+<meta data-tiger-seo name="twitter:title" content="Thư viện sản phẩm | Tiger Việt Nam">
+<meta data-tiger-seo name="twitter:description" content="Tra cứu sản phẩm Tiger Việt Nam theo mã, dung tích và công nghệ. So sánh thông số, xem hình ảnh, giá tham khảo và hướng dẫn sử dụng.">
+<meta data-tiger-seo name="twitter:image" content="https://tigerproduct.vercel.app/tiger-logo.png">
+<meta data-tiger-seo name="twitter:image:alt" content="Tiger Việt Nam">
+<meta data-tiger-seo name="description" content="Tra cứu sản phẩm Tiger Việt Nam theo mã, dung tích và công nghệ. So sánh thông số, xem hình ảnh, giá tham khảo và hướng dẫn sử dụng.">
+<script data-tiger-seo type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Thư viện sản phẩm | Tiger Việt Nam","description":"Tra cứu sản phẩm Tiger Việt Nam theo mã, dung tích và công nghệ. So sánh thông số, xem hình ảnh, giá tham khảo và hướng dẫn sử dụng.","url":"https://tigerproduct.vercel.app/","inLanguage":"vi-VN"}</script>
+<!--seo:end-->
   <style>
     :root {
       --primary: #0b5394;
@@ -535,14 +553,14 @@
       .hide-mobile { display: none; }
     }
   </style>
-<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="/library.css">
 </head>
 <body>
 
 <header>
   <div class="header-top">
     <div class="brand">
-      <img src="tiger-logo.png" alt="TIGER"><div><h1>Thư viện sản phẩm</h1>
+      <img src="/tiger-logo.png" alt="Tiger Việt Nam" decoding="async"><div><h1>Thư viện sản phẩm</h1>
       <p>Tiger Marketing Việt Nam <span class="price-label" id="priceLabel"></span></p></div>
     </div>
     <div class="toolbar-actions" id="toolbarActions"></div>
@@ -811,6 +829,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="/seo.js"></script>
 <script>
 // =========================================================================
 // 1. CẤU HÌNH
@@ -954,7 +973,7 @@ const LOCAL_IMAGE_KEYS = new Set(["COKB40W", "JAXS10W_C", "JAXS18W_C", "JBVS10W_
 function localImageUrl(p) {
   const key = alnum(p.color) ? alnum(p.code) + "_" + alnum(p.color) : alnum(p.code);
   if (!LOCAL_IMAGE_KEYS.has(key)) return null;
-  try { return new URL("images/products/" + key + ".jpg", location.href).href; } catch { return null; }
+  try { return new URL(TigerSEO.localPhoto(p), location.origin).href; } catch { return null; }
 }
 
 // =========================================================================
@@ -1196,7 +1215,7 @@ window.addEventListener("popstate", e => {
   if (ignorePops > 0) { ignorePops -= 1; return; }
   const depth = (e.state && e.state.tigerDepth) || 0;
   if (depth < overlayStack.length) closeOverlaysTo(depth);
-  else if (!overlayStack.length) openFromHash();
+  else if (!overlayStack.length) openFromHash(depth===1);
 });
 
 function openBackdrop(elId, ovId, onClose, url) {
@@ -2025,12 +2044,38 @@ function copyCode(el) {
 }
 function imgTag(src, alt) {
   const s = safeUrl(src);
-  return s ? `<img src="${esc(s)}" alt="${esc(alt)}" loading="lazy" />` : "";
+  return s ? `<img src="${esc(s)}" alt="${esc(alt)}" loading="lazy" decoding="async" />` : "";
 }
 
-function productHash(id) { return "#sp-" + id + (activeSize && combined(findProduct(id)) ? "-"+activeSize : ""); }
-
-function openModal(productId, size) {
+// Always resolve a real link, including when the catalogue is filtered.
+let seoRoutes=TigerSEO.routes([]);
+function detailPath(id,size=activeSize){
+  return seoRoutes.get(id,size)?.path||"/";
+}
+function visitProduct(e,id,size){
+  if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return true;
+  e.preventDefault();
+  openModal(id,size);
+  return false;
+}
+function updateProductHead(p){
+  const entry=p&&seoRoutes.get(p.id,p.size);
+  if(p&&!entry)return;
+  const meta=p?TigerSEO.metadata(p,entry,specs(p),colorText(p),catName(p.cat),getGallery(p.id)):TigerSEO.metadata();
+  if(entry&&location.pathname!==entry.path&&topOverlay()?.id==="product"){
+    try{history.replaceState(history.state,"",entry.path+location.search)}catch{}
+  }
+  const html=TigerSEO.head(meta);
+  if(html===updateProductHead.last)return;
+  document.head.querySelectorAll("[data-tiger-seo]").forEach(node=>node.remove());
+  document.head.insertAdjacentHTML("beforeend",html);
+  updateProductHead.last=html;
+}
+function imageText(p,slot=0){
+  const label=colorInfo(p)[0];
+  return [p.name,label&&"màu "+label,slot>0?"ảnh "+(slot+1):""].filter(Boolean).join(" · ");
+}
+function openModal(productId, size, resume=false) {
   const target=findProduct(productId);
   if (!target) return;
   activeSize=!combined(target)?0:size||(combined(findProduct(activeProductId))&&activeSize)||requestedSize(target)||10;
@@ -2043,10 +2088,13 @@ function openModal(productId, size) {
 
   if (isOverlayOpen("product")) {
     // Đang mở sẵn => chỉ đổi sản phẩm, không thêm bước lịch sử
-    try { history.replaceState(history.state, "", location.pathname + location.search + productHash(productId)); } catch {}
+    try { history.replaceState(history.state, "", detailPath(productId) + location.search); } catch {}
   } else {
     document.getElementById("modalBackdrop").classList.add("open");
-    pushOverlay("product", closeModalInternal, location.pathname + location.search + productHash(productId));
+    if(resume){
+      overlayStack.push({id:"product",close:closeModalInternal});
+      document.body.classList.add("modal-open");
+    }else pushOverlay("product", closeModalInternal, detailPath(productId) + location.search);
   }
   renderModal();
   document.getElementById("modalBody").scrollTop = 0;
@@ -2059,6 +2107,7 @@ function closeModalInternal() {
   // Dừng phát video ngay lập tức khi đóng popup
   document.getElementById("docsContainer").innerHTML = "";
   activeProductId = null;
+  updateProductHead(null);
   isEditingHighlight = false;
   isVideoOpen = false;
 }
@@ -2107,7 +2156,7 @@ function renderModal() {
         </div>
       ` : ""}
       ${showArrows ? `<button class="nav-arrow nav-prev" onclick="cycleSlot(-1)" title="Ảnh trước">&lsaquo;</button>` : ""}
-      <img src="${esc(mainImg)}" alt="${esc(p.name)}" onclick="openLightbox()" title="Bấm để xem toàn màn hình" draggable="false" />
+      <img src="${esc(mainImg)}" alt="${esc(imageText(edition(p,activeSize),activeSlot))}" decoding="async" fetchpriority="high" onclick="openLightbox()" title="Bấm để xem toàn màn hình" draggable="false" />
       ${showArrows ? `<button class="nav-arrow nav-next" onclick="cycleSlot(1)" title="Ảnh sau">&rsaquo;</button>` : ""}
     `;
   } else if (isAdmin) {
@@ -2141,7 +2190,7 @@ function renderModal() {
     if (img) {
       return `
         <div class="opt-card has-img" data-slot="${slotIdx}" onclick="selectSlot(${slotIdx})" title="Bấm để xem lớn Ảnh ${slotIdx + 1}">
-          <img src="${esc(img)}" alt="Ảnh ${slotIdx + 1}" draggable="false" />
+          <img src="${esc(img)}" alt="${esc(imageText(edition(p,activeSize),slotIdx))}" loading="lazy" decoding="async" draggable="false" />
           <span class="opt-label">Ảnh ${slotIdx + 1}</span>
           ${isAdmin ? `
             <div class="opt-tools" onclick="event.stopPropagation()">
@@ -2336,7 +2385,7 @@ function copyProductInfo(productId) {
   if (p) copyText(buildShareText(edition(p,activeSize)), "Đã sao chép thông tin sản phẩm — dán vào Zalo/Email để gửi");
 }
 function copyProductLink(productId) {
-  const url = location.origin + location.pathname + productHash(productId);
+  const url = location.origin + detailPath(productId);
   copyText(url, "Đã sao chép link sản phẩm");
 }
 
@@ -2366,6 +2415,7 @@ function lbShow() {
   const p = findProduct(activeProductId);
   const slot = lb.list[lb.index];
   lbReset();
+  lbImg.alt = p ? imageText(edition(p,activeSize),slot) : "";
   lbImg.src = safeUrl(getGallery(activeProductId)[slot]);
   document.getElementById("lbCaption").textContent = `${p ? p.name : ""} — Ảnh ${lb.index + 1}/${lb.list.length} • Bấm/cuộn để phóng to`;
   const multi = lb.list.length > 1;
@@ -3106,20 +3156,28 @@ document.getElementById("searchClear").addEventListener("click", () => {
   else if (mq.addListener) mq.addListener(() => renderList());
 })();
 
-// Mở popup sản phẩm từ link dạng ...#sp-14
-function openFromHash() {
-  const m = location.hash.match(/^#sp-(\d+)(?:-(10|18))?$/);
-  if (!m || !dataReady) return;
-  const id = Number(m[1]);
-  try { history.replaceState({ tigerDepth: 0 }, "", location.pathname + location.search); } catch {}
-  if (findProduct(id)) openModal(id,Number(m[2]));
-  else showToast(`Không tìm thấy sản phẩm #${id} (có thể đã bị xóa).`, "error");
+// Keep links shared with the old #sp-ID[-size] syntax valid.
+function openFromHash(resume=false) {
+  if(!dataReady)return;
+  const legacy=location.hash.match(/^#sp-(\d+)(?:-(10|18))?$/);
+  const path=location.pathname.replace(/\/$/,"");
+  const entry=seoRoutes.byPath.get(path);
+  if(!legacy?.[1]&&!entry&&!path.startsWith("/san-pham/"))return;
+  const id=Number(legacy?.[1]||entry?.id);
+  const size=Number(legacy?.[2]||entry?.size||0);
+  if(!resume)try{history.replaceState({tigerDepth:0},"","/"+location.search)}catch{}
+  if(findProduct(id))openModal(id,size,resume);
+  else{
+    document.getElementById("modalBackdrop").classList.remove("open");
+    updateProductHead(null);
+    showToast("Không tìm thấy sản phẩm này trong danh mục hiện tại.","error");
+  }
 }
 
 </script>
-<script src="specs.js"></script>
-<script src="catalog.js"></script>
-<script src="manage.js"></script>
+<script src="/specs.js"></script>
+<script src="/catalog.js"></script>
+<script src="/manage.js"></script>
 <script>
 (async function init() {
   document.getElementById("priceLabel").textContent = PRICE_LIST_LABEL;
