@@ -45,7 +45,7 @@ test("chưa có giá và chưa có ảnh", () => {
   const html = renderProductPage(sample({ vat: "", noVat: "", images: [] }), opts());
   assert.strictEqual(ld(html)[0].offers, undefined);
   assert.ok(html.includes("Liên hệ"));
-  assert.ok(html.includes('<meta property="og:image" content="https://x.vn/tiger-logo.png">'));
+  assert.ok(html.includes('<meta property="og:image" content="https://x.vn/og-image.png">'));
 });
 
 test("JNV theo dung tích trỏ đúng popup", () => {
@@ -77,4 +77,9 @@ test("trang không tìm thấy", () => {
   const html = renderNotFound("https://x.vn");
   assert.ok(html.includes('<meta name="robots" content="noindex">'));
   assert.ok(html.includes("Không tìm thấy sản phẩm"));
+});
+
+test("logo đầu trang không bị đặt trên nền trắng", () => {
+  const html = renderProductPage(sample(), opts());
+  assert.ok(!/header img\{[^}]*background:#fff/.test(html));
 });

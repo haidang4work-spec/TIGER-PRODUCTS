@@ -17,7 +17,7 @@ function startServer() {
   });
 }
 
-// state: { products: [...hàng bảng products], images: [...hàng product_images] }
+// state: { products: [...hàng bảng products], images: [...hàng product_images], catalog?: {models, variants, cats, date} }
 async function fakeSupabase(context, state) {
   const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "content-type": "application/json" };
   const local = process.env.SUPABASE_JS;
@@ -25,6 +25,8 @@ async function fakeSupabase(context, state) {
   await context.route("**/*.supabase.co/**", r => {
     const u = r.request().url();
     if (r.request().method() === "OPTIONS") return r.fulfill({ status: 200, headers: H });
+    if (state.catalog && u.includes("/storage/v1/object/list/")) return r.fulfill({ headers: H, body: JSON.stringify([{ name: "0000000005.json" }]) });
+    if (state.catalog && u.includes("/storage/v1/object/") && u.endsWith("/0000000005.json")) return r.fulfill({ headers: H, body: JSON.stringify(state.catalog) });
     if (u.includes("/rest/v1/product_images")) return r.fulfill({ headers: H, body: JSON.stringify(state.images || []) });
     if (u.includes("/rest/v1/products")) return r.fulfill({ headers: H, body: JSON.stringify(state.products || []) });
     return r.fulfill({ headers: H, body: "[]" });
@@ -32,3 +34,16 @@ async function fakeSupabase(context, state) {
 }
 
 module.exports = { startServer, fakeSupabase, ROOT };
+
+// Cùng dữ liệu giả cho phía máy chủ (lib/data.js nhận fetchImpl).
+function fakeFetch(state) {
+  return async (url, opts = {}) => {
+    const json = b => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json" } });
+    if (url.includes("/rest/v1/product_images")) return json(state.images || []);
+    if (url.includes("/rest/v1/products")) return json(state.products || []);
+    if (state.catalog && url.includes("/storage/v1/object/list/")) return json([{ name: "0000000005.json" }]);
+    if (state.catalog && url.endsWith("/0000000005.json")) return json(state.catalog);
+    return json([]);
+  };
+}
+module.exports.fakeFetch = fakeFetch;

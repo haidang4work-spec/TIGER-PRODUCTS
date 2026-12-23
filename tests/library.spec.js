@@ -57,7 +57,7 @@ const state = {
     });
     await step("thẻ meta trang chủ", async () => {
       assert.ok((await page.getAttribute('meta[name="description"]', "content")).includes("Tiger"));
-      assert.ok(await page.getAttribute('meta[property="og:image"]', "content"));
+      assert.strictEqual(await page.getAttribute('meta[property="og:image"]', "content"), "https://tigerproduct.vercel.app/og-image.png");
       assert.strictEqual(await page.getAttribute('link[rel="canonical"]', "href"), "https://tigerproduct.vercel.app/");
     });
     await step("không lỗi JavaScript", async () => assert.deepStrictEqual(jsErrors, []));

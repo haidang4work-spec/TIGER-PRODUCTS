@@ -21,8 +21,18 @@ Nếu plugin chưa được bật trong phiên, nói rõ với người dùng th
 - `products-data.js`: dữ liệu gốc dùng chung cho trình duyệt và máy chủ: `RAW_PRODUCTS`, `LOCAL_IMAGE_KEYS`, `PRICE_LIST_LABEL` (kỳ bảng giá).
 - Dữ liệu sống (giá cập nhật, ảnh, tài liệu) lưu trên Supabase: bảng `products`, `product_images`; kho file `product-photos`, `product-manuals`. Chỉ Admin đăng nhập mới được ghi.
 - `images/products/`: ảnh mặc định, tên file `MÃ_MÀU.jpg` (chữ và số in hoa, ví dụ `JNP1000_FK.jpg`). Chỉ hiện khi sản phẩm chưa có dòng ảnh nào trên Supabase; danh sách tên nằm trong `LOCAL_IMAGE_KEYS` ở `products-data.js`, thêm ảnh mới thì cập nhật cả hai.
+- `lib/slug.js`: link `/san-pham/<mã>-<màu>` cho từng sản phẩm, dùng chung cho trình duyệt và máy chủ.
+- Trang sản phẩm công khai cho Google: `api/product.js` (trang `/san-pham/<slug>`), `api/sitemap.js` (`/sitemap.xml`), cấu hình đường dẫn trong `vercel.json`, `robots.txt`. Phần lõi ở `lib/` (`data.js` đọc Supabase, `display.js` chép quy tắc hiển thị của `catalog.js`, `render.js` sinh HTML). Sửa quy tắc hiển thị ở `catalog.js` thì sửa cả `lib/display.js`. Hướng dẫn Search Console: `SEO_HUONG_DAN.md`.
 - `SUPABASE_BAO_MAT.md`: hướng dẫn khóa quyền Admin trên Supabase.
 
 ## Kiểm tra thay đổi
 
-Không có bộ test. Phục vụ thư mục bằng `python3 -m http.server`, mở `index.html` trong trình duyệt (Playwright) và kiểm tra: không lỗi JavaScript, ảnh không hỏng, giao diện danh sách và lưới ảnh hiển thị đúng.
+Chạy cả ba lệnh, tất cả phải đạt:
+
+- `node --test tests/*.test.js`: test cho phần máy chủ (slug, dữ liệu, hiển thị, HTML, hàm Vercel).
+- `node tests/library.spec.js`: thử trang thư viện trong trình duyệt (Playwright), gồm link mới, link `#sp-` cũ, không lỗi JavaScript.
+- `node tests/parity.spec.js`: so trang sản phẩm phía máy chủ với popup thư viện, phải ra "N/N khớp".
+
+Hai lệnh trình duyệt lấy supabase-js từ CDN. Máy không ra được CDN thì đặt `SUPABASE_JS=<đường dẫn tới supabase.js bản UMD>`.
+
+Khi sửa giao diện, phục vụ thư mục bằng `python3 -m http.server`, mở `index.html` trong trình duyệt (Playwright) và kiểm tra: không lỗi JavaScript, ảnh không hỏng, giao diện danh sách và lưới ảnh hiển thị đúng.
